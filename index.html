@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Work Terminal</title>
+<meta name="claude:search" content="Work Terminal is a demo of an AI office dashboard for a small business, using a made-up logistics company. You can read and summarise sample emails, paste your own email for a summary, write letters, minutes, certificates and expense reports as PDFs, reuse templates, and run a security check. It looks like a green retro computer terminal. Also called an office assistant demo or AI work dashboard.">
+<link rel="icon" href="app/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app/styles.css">
+</head>
+<body>
+<div id="intro" role="status" aria-live="polite">
+  <div class="inbox">
+    <img class="ilogo spinlogo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="%%SHORT%%" width="120" height="120">
+    <p class="iboot" id="iBoot">WORK TERMINAL · BOOTING…</p>
+    <p class="igreet" id="iGreet"></p>
+    <p class="ilang" id="iLang"></p>
+    <p class="iwel" id="iWel"></p>
+    <div class="ibar"><span id="iBar"></span></div>
+    <button type="button" class="ienter" id="iEnter" hidden>[ ENTER ]</button>
+    <p class="iskip" id="iSkip">Initializing…</p>
+  </div>
+</div>
+<div class="xmit" id="xmit" hidden role="status" aria-live="assertive">
+  <div class="xbox" id="xBox"><img class="spinlogo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="72" height="72"><p class="xt" id="xT">Transmitting</p><div class="xbar"><span></span></div><p class="xs" id="xS"></p></div>
+</div>
+<div class="reader" id="reader" hidden role="dialog" aria-modal="true" aria-labelledby="rTitle">
+  <div class="rbar"><button type="button" id="rBack" hidden>&lt; Back</button><span class="rtitle" id="rTitle">Mail</span><button type="button" id="rClose">Close ✕</button></div>
+  <div class="rbody" id="rBody"></div>
+</div>
+<aside class="dock" id="dock" aria-label="Priority">
+  <button type="button" class="dockhead" id="dockToggle" aria-expanded="true"><span>Priority</span><span class="n" id="dockN">–</span></button>
+  <div class="dockbody">
+    <h3 id="dockReplyH">Reply first</h3>
+    <ul id="dockReply"><p class="empty">Scanning inbox…</p></ul>
+    <h3 id="dockRenewH" hidden>Renewals due</h3>
+    <ul id="dockRenew" hidden></ul>
+    <h3 class="motivh">Tasks left this week <span class="motiv" id="motiv"></span></h3>
+    <div id="dockTasks"><p class="empty">Loading…</p></div>
+    <p id="dockFri"></p>
+  </div>
+</aside>
+<div class="mbar" id="mbar"><button type="button" id="mbChat" aria-label="Back to chat">‹ Chat</button><span id="mbTitle">Inbox</span><img class="mblogo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="34" height="34"><button type="button" id="mbMenu" aria-label="Sections">☰</button></div>
+<div class="msheet" id="msheet" hidden><div class="msbox" role="dialog" aria-label="Sections"><h3>GO TO</h3><div id="msList"></div></div></div>
+<div class="band">
+  <div class="hudtop">
+  <div class="topline"><a href="https://%%SITE%%" target="_blank" rel="noopener" data-external="1">&gt; %%SHORT_CAPS%%</a><span>%%ORG%% · Demo with sample data</span></div>
+  <header>
+    <div class="brand"><span class="pblogo" role="img" aria-label="%%ORG%%"><img class="pbemb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="275" height="275"><img class="pbtxt" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="891" height="275"></span><h1>Work Terminal<small>%%ADDRESS%%</small></h1></div>
+    <div class="clock" id="clock">--:--<small id="cdate"></small></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="upd">Connecting to the mailbox…</span><span class="hbtns"><button id="installBtn" type="button" class="primary" hidden>Install app</button><button id="alertsBtn" type="button" hidden>Alerts off</button><button id="sndBtn" type="button" aria-pressed="true" title="Button sounds">Snd on</button><button id="privBtn" type="button" aria-pressed="false" title="Hide bank details, email contents and contact details while showing the terminal to someone">Privacy</button><button id="refresh" type="button">Refresh</button><button id="modeBtn" type="button" class="modesw" title="Switch to the easy layout">Easy mode</button></span></div>
+  </header>
+  <form class="topsearch" id="topSearch" role="search"><span class="tsicon" aria-hidden="true">&gt;</span><input type="search" id="tsIn" autocomplete="off" enterkeyhint="search" aria-label="Search everything"><button type="submit" aria-label="Search">Go</button></form>
+  <div id="warn"></div>
+  <div id="renewWarn" hidden role="status"></div>
+  </div>
+  <button type="button" id="chatFab" aria-label="Open chat">▸ Chat</button>
+  <div class="gsearch" id="gsearch" hidden role="dialog" aria-modal="true" aria-label="Search the terminal">
+    <div class="gsbox">
+      <div class="chathead"><button type="button" class="cstat" id="chatStat" aria-label="Status report" hidden></button><span class="chatt" id="chatTitle">Ask the terminal</span><button type="button" id="chatHist" class="small">History</button><button type="button" id="chatNew" class="small">New chat</button><button type="button" id="gsClose" aria-label="Close">✕</button></div>
+      <div id="gsOut" class="chatlog" aria-live="polite"></div>
+      <div class="chatchips" id="chatChips"></div>
+      <div class="qdeck" id="qDeck" role="toolbar" aria-label="Quick actions"></div>
+      <div class="techbar" id="techBar"></div>
+      <div class="chatfiles" id="chatFiles"></div>
+      <form id="gsForm" class="gsrow"><label class="attbtn camb" title="Take a photo"><input type="file" id="chatCam" accept="image/*" capture="environment" multiple><span class="pixslot" data-pix="cam"></span><span class="vh">Take a photo</span></label><label class="attbtn" title="Attach files (PDF, Word, Excel, images, text)"><input type="file" id="chatFile" multiple accept="image/*,.pdf,.docx,.xlsx,.xls,.csv,.txt,.md,.json"><span class="pixslot" data-pix="clip"></span><span class="vh">Attach files</span></label><textarea id="gsIn" class="grow" rows="1" placeholder="Ask anything or tell me what to do…" aria-label="Message" autocomplete="off" enterkeyhint="send"></textarea><button type="button" class="micb" id="chatMic" hidden aria-label="Speak"><span class="pixslot" data-pix="mic"></span></button><button type="submit" class="primary" id="chatSend">Send</button></form>
+      <div class="genov" id="genOv" hidden><div class="genbox" id="genBox"></div></div>
+      <div class="pdfview" id="pdfView" hidden role="dialog" aria-label="PDF full screen"><div class="pvbar"><span id="pvName"></span><button type="button" id="pvOut" aria-label="Zoom out">−</button><button type="button" id="pvIn" aria-label="Zoom in">＋</button><button type="button" id="pvX" aria-label="Close">✕</button></div><div class="pvpages" id="pvPages"></div></div>
+    </div>
+  </div>
+  <button type="button" id="railBtn" aria-controls="sideTabs"></button>
+  <nav class="tabs" id="sideTabs" aria-label="Sections"><span class="railhead">Select</span><a href="#inbox">Inbox</a><a href="#mail" id="mailTab">Mail</a><a href="#tasks">Tasks</a><a href="#create">Create</a><a href="#events">Events</a><a href="#contacts">Contacts</a><a href="#bank">Company</a><a href="#security">Security</a><a href="#templates">Templates</a><a href="#settings">Settings</a></nav>
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <div class="box">
+      <h2 id="m-title">Check before sending</h2>
+      <p class="meta" id="m-to"></p>
+      <p class="meta" id="m-subj"></p>
+      <textarea id="m-body" aria-label="Email body"></textarea>
+      <p class="err" id="m-err"></p>
+      <div class="btns"><button type="button" id="m-cancel">Cancel</button><button type="button" class="primary" id="m-send">Send now</button></div>
+    </div>
+  </div>
+
+  <div class="screenwrap"><div class="screen" id="screen">
+    <div class="pane" data-pane="inbox">
+  <section class="panel strip foundbox" id="foundBox" hidden aria-labelledby="h-found">
+    <h2 id="h-found">New files found <span class="cnt" id="foundCnt"></span></h2>
+    <p class="sub">Found in your email and files when the Terminal opened. Nothing is filed until you press Add.</p>
+    <ul id="foundList"></ul>
+    <div class="pbtns" style="margin-top:10px"><button type="button" class="small" id="foundMore" hidden>Show all</button></div>
+    <p class="anote" id="foundMsg" role="status"></p>
+  </section>
+  <div class="grid" id="inbox">
+    <section class="panel readout" aria-labelledby="h-reply">
+      <h2 id="h-reply"><span id="replyTitle">Needs reply</span> <span class="cnt" id="replyCnt">last 14 days</span></h2>
+      <div class="rtools"><button type="button" id="markAllRead" class="small">Clear all (mark read)</button><span class="anote" id="markMsg"></span></div>
+      <div class="big" id="replyCount">–</div>
+      <p class="sub" id="replySub">Threads where the last message isn’t from you</p>
+      <div class="bar" id="bar" hidden></div>
+      <div class="legend" id="legend" hidden></div>
+      <ul id="replyList"></ul>
+      <p class="anote" id="hiddenNote"></p>
+    </section>
+
+    <div class="stack">
+      <section class="panel strip">
+        <h2>Waiting on others <span class="cnt" id="waitCount">–</span></h2>
+        <p class="sub">You asked for something 3–10 days ago and nobody has answered yet. Tap ✓ Done when it no longer needs a follow-up.</p>
+        <ul id="waitList"></ul>
+      </section>
+      <section class="panel strip">
+        <h2>Meetings &amp; invites <span class="cnt" id="meetCount">–</span></h2>
+        <p class="sub">Emails from the last 7 days that mention a meeting, invitation, Zoom or Meet link.</p>
+        <ul id="meetList"></ul>
+      </section>
+      <section class="panel strip">
+        <h2>Money in the inbox <span class="cnt" id="moneyCount">–</span></h2>
+        <p class="sub">Invoices, receipts, deposit slips and statements with attachments (30 days). Record these in QuickBooks/Xero.</p>
+        <ul id="moneyList"></ul>
+      </section>
+    </div>
+  </div>
+
+    </div>
+    <div class="pane" data-pane="tasks">
+  <section class="panel tasks" id="tasks" aria-labelledby="h-tasks">
+    <h2 id="h-tasks">Tasks this week <span class="cnt" id="taskCount">–</span></h2>
+    <p class="sub" id="weekLabel">Loading…</p>
+    <form class="addrow" id="addForm">
+      <textarea id="taskInput" class="grow" rows="1" placeholder="Keywords, e.g. minutes to %%BOSS_LOWER%% friday" aria-label="New task" maxlength="300" autocomplete="off" enterkeyhint="done"></textarea>
+      <button type="submit">Add</button>
+    </form>
+    <div class="promise" id="promise">
+      <button type="button" class="small" id="promGo">✦ Find promises in my sent emails</button><span class="cnote" id="promMsg"></span>
+      <div id="promList"></div>
+    </div>
+    <div class="proposal" id="proposal" hidden>
+      <p class="plabel" id="pStatus">Making it formal…</p>
+      <textarea id="pText" class="grow" rows="2" aria-label="Formal version of the task (you can edit it)" maxlength="300" autocomplete="off" enterkeyhint="done"></textarea>
+      <p class="pwhy" id="pWhy"></p>
+      <div class="pbtns" id="pBtns">
+        <button type="button" class="primary" id="pUse">Looks good, add it</button>
+        <button type="button" id="pRe">Rephrase</button>
+        <button type="button" id="pKeep">Keep my words</button>
+        <button type="button" id="pCancel">Cancel</button>
+      </div>
+      <div class="pfix" id="pFix" hidden>
+        <textarea id="pFixIn" class="grow" rows="1" placeholder="What did I get wrong?" aria-label="Correction" maxlength="300" autocomplete="off" enterkeyhint="send"></textarea>
+        <button type="button" id="pFixGo">Try again</button>
+      </div>
+    </div>
+    <div id="carry"></div>
+    <div id="taskList"></div>
+    <div class="sendrow">
+      <button type="button" class="primary" id="sendBtn" disabled>Send weekly report to %%BOSS%%</button>
+      <span class="msg" id="sendMsg">Opens Friday 5:00 PM</span>
+    </div>
+  </section>
+
+    </div>
+    <div class="pane" data-pane="minutes">
+  <h2 class="sec" id="minutes">Minutes of the meeting</h2>
+  <p class="sub" style="margin:4px 0 0">Laid out on %%SHORT%% letterhead: Key Discussion Points, a Documentation page with your photos, then Prepared by / Checked by. Your text draft saves as you type.</p>
+  <section class="panel mins">
+    <div class="mgrid">
+      <label>Date<input type="text" id="mnDate" placeholder="e.g. March 9" autocomplete="off"></label>
+      <label>Time<input type="text" id="mnTime" placeholder="10:00AM - 12:45PM" autocomplete="off"></label>
+      <label>Venue<input type="text" id="mnVenue" placeholder="%%VENUE1%%" autocomplete="off"></label>
+    </div>
+    <label class="mfull">Your notes (keywords are fine)<textarea id="mnNotes" class="grow mnotes" rows="8" placeholder="northwind and bluefin confirmed gold&#10;permit: send floor plan&#10;priya to print badges"></textarea></label>
+    <div class="pbtns" style="margin-top:10px"><button type="button" class="primary" id="mnGo">Generate</button><button type="button" id="mnClear">Start new minutes</button><span class="cnote" id="mnSaved"></span></div>
+    <div class="proposal" id="mnOut" hidden>
+      <p class="plabel" id="mnStatus">Writing the minutes…</p>
+      <p class="pwhy" id="mnWhy"></p>
+      <textarea id="mnText" class="grow mtext" rows="12" aria-label="Key discussion points (you can edit them)"></textarea>
+      <p class="cnote" style="margin:0 0 8px">Keep the shape: a line like “I. Title”, then “• point” lines under it.</p>
+      <div class="pbtns" id="mnAfter" hidden>
+        <button type="button" id="mnRe">Rephrase</button>
+        <button type="button" id="mnFixBtn">What did I get wrong?</button>
+        <button type="button" id="mnCopy">Copy</button>
+      </div>
+      <div class="pfix" id="mnFix" hidden><textarea id="mnFixIn" class="grow" rows="1" placeholder="What did I get wrong?" aria-label="Correction"></textarea><button type="button" id="mnFixGo">Try again</button></div>
+    </div>
+  </section>
+
+  <section class="panel docu">
+    <h2 style="font-size:26px;font-weight:400;margin:0;color:var(--hi);text-transform:uppercase">Documentation photos</h2>
+    <p class="sub">Photos from the meeting. They go on the DOCUMENTATION page of the PDF, two per page.</p>
+    <label class="addphoto"><input type="file" id="mnPhotos" accept="image/*" multiple>+ Add photos</label>
+    <div class="thumbs" id="mnThumbs"><p class="empty">No photos yet.</p></div>
+    <p class="cnote">Photos stay on this device until you send, so add them on the same phone or PC you send from.</p>
+  </section>
+
+  <section class="panel docu">
+    <div class="sendrow" style="border:0;margin:0;padding:0">
+      <div id="mnPrev" hidden style="width:100%;margin:0 0 12px">
+        <p class="plabel" id="mnPrevH">PDF preview</p>
+        <div class="gdpages" id="mnPages"></div>
+        <div id="mnPrevAsk" hidden>
+          <p class="plabel" style="margin:12px 0 6px">Do the minutes look right?</p>
+          <div class="pbtns"><button type="button" class="primary" id="mnPrevOk">Looks good</button><button type="button" id="mnPrevBad">Change something</button></div>
+        </div>
+      </div>
+      <button type="button" id="mnPdf" title="A copy also goes to your work email">Save PDF</button>
+      <button type="button" class="primary" id="mnSend" disabled>Send to %%BOSS%%</button>
+      <span class="msg" id="mnMsg">Make it formal first.</span>
+    </div>
+  </section>
+  <h3 class="mhist-h">Sent minutes</h3>
+  <div id="mnHist"><p class="empty">None sent from the HUD yet.</p></div>
+    </div>
+    <div class="pane" data-pane="attendance">
+  <h2 class="sec" id="attendance">Attendance sheet</h2>
+  <p class="sub" style="margin:4px 0 0">Check the venue and tap Generate. Date and time are already set to now. After the meeting, snap the signed sheet and it lists who came.</p>
+  <section class="panel mins">
+    <div class="gdchips" id="atQuick" hidden></div>
+    <p class="plabel" style="margin:0 0 4px">%%MEETING%%</p>
+    <div class="mgrid" style="margin-top:8px">
+      <input type="hidden" id="atTitle" value="%%MEETING%%">
+      <label>Date<input type="text" id="atDate" autocomplete="off"></label>
+      <label>Time<input type="text" id="atTime" autocomplete="off"></label>
+      <label class="mfull">Venue<input type="text" id="atVenue" list="atVenues" placeholder="e.g. %%VENUE1%%" autocomplete="off"><datalist id="atVenues"></datalist></label>
+    </div>
+    <div class="gdchips" id="atVenueChips" style="margin-top:6px"></div>
+    <p class="plabel" style="margin:14px 0 4px">How many lines?</p>
+    <div class="gdchips atrows" id="atRowsChips"></div>
+    <details class="atmore" style="margin-top:12px"><summary>More options (columns, names printed in advance)</summary>
+      <p class="plabel" style="margin:10px 0 4px">Columns</p>
+      <div class="atcols" id="atCols"></div>
+      <label class="mfull" style="margin-top:10px">Names to print in advance (optional, one per line)<textarea id="atNames" class="grow" rows="3" placeholder="Leave blank for an empty sheet"></textarea></label>
+      <div class="pbtns" style="margin-top:6px"><button type="button" id="atSame" class="small">Same people as last time</button><span class="cnote" id="atSameMsg"></span></div>
+    </details>
+    <span class="cnote" id="atSaved"></span>
+  </section>
+  <section class="panel docu">
+    <div class="sendrow" style="border:0;margin:0;padding:0">
+      <button type="button" class="primary" id="atPrevBtn">Generate attendance sheet</button>
+      <span class="msg" id="atMsg">Ready. Tap Generate.</span>
+    </div>
+    <div id="atPrev" hidden style="margin-top:12px">
+      <p class="plabel" id="atPrevH">PDF preview</p>
+      <div class="gdpages" id="atPages"></div>
+      <div id="atPrevAsk" hidden>
+        <p class="plabel" style="margin:12px 0 6px">Does the sheet look right?</p>
+        <div class="pbtns"><button type="button" class="primary" id="atPrevOk">Looks good</button><button type="button" id="atPrevBad">Change something</button></div>
+      </div>
+    </div>
+    <div class="sendrow" id="atFinal" hidden style="border:0;margin:12px 0 0;padding:0">
+      <button type="button" class="primary" id="atPdf">Save PDF for printing</button><span class="cnote">A copy also goes to your work email.</span>
+    </div>
+  </section>
+  <section class="panel mins">
+    <p class="plabel" style="margin:0 0 4px">After the meeting</p>
+    <p class="sub" style="margin:0">Snap the signed sheet. It reads the names so you have a list of who attended.</p>
+    <div class="pbtns" style="margin-top:8px">
+      <label class="addphoto snap"><input type="file" id="atSnap" accept="image/*" capture="environment" multiple>Snap signed sheet</label>
+      <label class="addphoto"><input type="file" id="atUp" accept="image/*" multiple>+ Upload pictures</label>
+    </div>
+    <div id="atLoad" hidden></div>
+    <div id="atGot" hidden>
+      <p class="plabel" id="atGotH" style="margin:12px 0 4px"></p>
+      <ol class="atlist" id="atList"></ol>
+      <div class="pbtns"><button type="button" id="atCopy">Copy names</button><button type="button" id="atToMin">Add to minutes</button><span class="cnote" id="atGotMsg"></span></div>
+    </div>
+    <p class="plabel" style="margin:16px 0 4px">Past sheets</p>
+    <div id="atHist"><p class="empty">None yet.</p></div>
+  </section>
+    </div>
+    <div class="pane" data-pane="certificate">
+  <h2 class="sec" id="certificate">Certificate</h2>
+  <p class="sub" style="margin:4px 0 0">Say what certificate you need, for whom and for what event, then Generate. It writes it on %%SHORT%%’s look, with %%BOSS%% as signatory, and shows you the PDF.</p>
+  <section class="panel mins">
+    <p class="gdstep"><span>1</span>What certificate do you need?</p>
+    <label class="mfull"><span class="vh">What certificate do you need?</span><textarea id="ctAsk" class="grow mnotes" rows="3" placeholder="e.g. certificate of appreciation for Dr. Lena Whitfield of Harborview University, speaker at the %%EVENT%%"></textarea></label>
+    <p class="cnote" style="margin:4px 0 0">For several people, list all their names: each gets a page. Mention any other signer.</p>
+    <div class="gdchips" id="ctChips" style="margin-top:8px"></div>
+    <div class="pbtns" style="margin-top:10px"><button type="button" class="primary" id="ctGo">Generate</button><button type="button" id="ctClear">Start new</button><span class="cnote" id="ctMsg"></span></div>
+    <div id="ctNeed" class="gdneed" hidden><ol id="ctNeedList"></ol><div class="pbtns"><button type="button" class="primary" id="ctMoreGo">Add these details &amp; generate</button></div></div>
+  </section>
+  <section class="panel docu">
+    <div id="ctPrev" hidden>
+      <p class="plabel" id="ctPrevH">Preview</p>
+      <div class="gdcheck" id="ctNeedBox" hidden><b>Still missing</b><ul id="ctStill"></ul><p class="cnote" style="margin:4px 0 0">Tell me what to add as a change, or edit the text yourself.</p></div>
+      <div class="gdpages ctpages" id="ctPages"></div>
+      <div id="ctPrevAsk" hidden>
+        <p class="plabel" style="margin:12px 0 6px">Does the certificate look right?</p>
+        <div class="pbtns"><button type="button" class="primary" id="ctPrevOk">Looks good</button><button type="button" id="ctPrevBad">Change something</button></div>
+      </div>
+    </div>
+    <div id="ctOut" hidden style="margin-top:12px">
+      <div id="ctFixRow"><p class="plabel" style="margin:0 0 4px">Change something</p>
+      <div class="pfix" style="display:flex"><textarea id="ctFixIn" class="grow" rows="1" placeholder="e.g. add Sam Okafor of Northwind Cold Storage · make it a certificate of recognition · add Priya Nair as second signer" aria-label="What to change"></textarea><button type="button" id="ctFixGo">Change it</button></div></div>
+      <label class="gdmerge" style="margin-top:10px"><input type="checkbox" id="ctSig"> Add the signers’ saved e-signatures (%%BOSS%%’s only on certificates already approved)</label>
+      <details class="gdedit"><summary>✎ Edit the text yourself</summary>
+        <div class="mgrid gdmeta">
+          <label>Look<select id="ctStyle"><option value="award">Award (landscape, gold)</option><option value="formal">Formal certification (letterhead)</option></select></label>
+          <label>Title<input type="text" id="ctTitle" autocomplete="off"></label>
+          <label>Line above the name<input type="text" id="ctLead" autocomplete="off"></label>
+        </div>
+        <label class="mfull">Names, one per line (Name | Organization)<textarea id="ctNames" class="grow" rows="2"></textarea></label>
+        <label class="mfull">Text ({name} and {org} are filled in; **words** print bold)<textarea id="ctBody" class="grow" rows="3"></textarea></label>
+        <div class="mgrid gdmeta">
+          <label>Closing line<input type="text" id="ctClose" autocomplete="off"></label>
+          <label>Date line<input type="text" id="ctGiven" autocomplete="off"></label>
+        </div>
+        <label class="mfull">Signers, one per line (Name | Position)<textarea id="ctSign" class="grow" rows="2"></textarea></label>
+        <div class="pbtns"><button type="button" id="ctRedraw">Update the preview</button></div>
+      </details>
+    </div>
+    <div class="sendrow" id="ctFinal" hidden style="border:0;margin:12px 0 0;padding:0">
+      <button type="button" class="primary" id="ctPdf">Save PDF</button><span class="cnote" id="ctSaveMsg">A copy also goes to your work email.</span>
+    </div>
+  </section>
+    </div>
+    <div class="pane" data-pane="settings">
+  <h2 class="sec" id="settings">Settings</h2>
+  <p class="sub" style="margin:4px 0 0">How the terminal looks, sounds and behaves. Changes save right away.</p>
+  <section class="panel stp">
+    <h3>Your details</h3>
+    <p class="sub">Used on statements of account, expense reports and the weekly report.</p>
+    <div class="mgrid">
+      <label>Name<input type="text" id="stName" autocomplete="off"></label>
+      <label>Position<input type="text" id="stPos" autocomplete="off"></label>
+      <label>Mobile<input type="text" id="stMobile" inputmode="tel" autocomplete="off"></label>
+      <label>Email<input type="text" id="stEmail" inputmode="email" autocomplete="off"></label>
+    </div>
+    <span class="cnote" id="stSaved"></span>
+  </section>
+  <section class="panel stp">
+    <h3>Look and sound</h3>
+    <div class="strows" id="stToggles"></div>
+    <div class="strow"><span><b>Volume</b><small>How loud the clicks and beeps are</small></span><input type="range" id="stVol" min="0" max="150" step="10" aria-label="Sound volume"></div>
+  </section>
+  <section class="panel stp">
+    <h3>Numbering</h3>
+    <p class="sub">The next numbers the terminal will use. Change them only if they don’t match your records.</p>
+    <div class="mgrid">
+      <label>Next Statement of Account No.<input type="text" id="stSoa" inputmode="numeric" autocomplete="off"></label>
+      <label>Next Service Invoice No. (booklet)<input type="text" id="stInv" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <span class="cnote" id="stNumMsg"></span>
+  </section>
+  <section class="panel stp">
+    <h3>Reports</h3>
+    <div class="strows" id="stReports"></div>
+    <div class="pbtns" style="margin-top:8px"><button type="button" id="stWeeklyNow">Draft this week’s report</button></div>
+    <p class="cnote" style="margin-top:8px">In the full product, a morning brief is also emailed at 7 AM on weekdays.</p>
+  </section>
+  <section class="panel stp">
+    <h3>Chat</h3>
+    <div class="pbtns"><button type="button" id="stChatClear">Clear the saved conversation</button><button type="button" id="stStyle">Re-learn my writing style</button></div>
+    <span class="cnote" id="stChatMsg"></span>
+  </section>
+  <section class="panel stp">
+    <h3>Backup</h3>
+    <p class="sub">Download a copy of your tasks, payments, contacts, events, numbering logs and company document notes.</p>
+    <div class="pbtns"><button type="button" id="stBackup">Download backup</button></div>
+    <span class="cnote" id="stBackupMsg"></span>
+  </section>
+    </div>
+    <div class="pane" data-pane="liquidation">
+  <h2 class="sec" id="liquidation">Expense report</h2>
+  <p class="sub" style="margin:4px 0 0">Snap your receipts and the assistant fills in the report in your usual layout. Check the amounts, then save the PDF and print it. Receipts stay on this device, so add them on the same phone or PC you save from.</p>
+  <section class="panel mins">
+    <p class="plabel" style="margin:0 0 4px">Quick start</p>
+    <div class="gdchips lqquick" id="lqQuick"></div>
+    <div class="lqgas" id="lqGas" hidden>
+      <label>What is the trip for?<input type="text" id="lqGasFor" placeholder="e.g. site visit to the Millbrook warehouse" autocomplete="off"></label>
+      <label>Amount (%%CUR%%)<input type="text" id="lqGasAmt" inputmode="decimal" placeholder="e.g. 1,500" autocomplete="off"></label>
+      <div class="pbtns"><button type="button" class="primary" id="lqGasGo">Fill it in</button><button type="button" id="lqGasX">Cancel</button><span class="cnote" id="lqGasMsg"></span></div>
+    </div>
+    <div class="mgrid" style="margin-top:12px">
+      <label>Form<select id="lqKind"><option value="EXPENSE REPORT">Expense report</option><option value="REQUEST FOR FUEL ADVANCE">Request for fuel advance</option><option value="CASH ADVANCE REQUEST">Cash advance request</option></select></label>
+      <label>Date<input type="text" id="lqDate" placeholder="e.g. March 16" autocomplete="off"></label>
+      <label>Name<input type="text" id="lqName" value="%%USER_CAPS%%" autocomplete="off"></label>
+      <label>Position<input type="text" id="lqPos" value="%%USER_ROLE_CAPS%%" autocomplete="off"></label>
+      <label id="lqAdvL">Cash advance (%%CUR%%)<input type="text" id="lqAdv" inputmode="decimal" placeholder="Leave blank if none" autocomplete="off"></label>
+    </div>
+    <p class="lqbal" id="lqBal" hidden></p>
+    <p class="plabel" style="margin:14px 0 4px">Receipts</p>
+    <p class="sub" style="margin:0">Snap each receipt and it reads it right away. Food delivery screenshots work too. Duplicates get flagged.</p>
+    <div class="pbtns" style="margin-top:8px">
+      <label class="addphoto snap"><input type="file" id="lqSnap" accept="image/*" capture="environment"><span id="lqSnapT">Snap a receipt</span></label>
+      <label class="addphoto"><input type="file" id="lqPhotos" accept="image/*" multiple>+ Upload pictures</label>
+    </div>
+    <div class="thumbs" id="lqThumbs"><p class="empty">No receipts yet.</p></div>
+    <div class="pbtns" style="margin-top:10px"><button type="button" id="lqGo" disabled>Read all again</button><button type="button" id="lqClear">Start a new report</button><span class="cnote" id="lqSaved"></span></div>
+    <div class="proposal" id="lqOut" hidden>
+      <p class="plabel" id="lqStatus">Writing the report…</p>
+      <p class="pwhy" id="lqWhy"></p>
+      <div id="lqLoad" hidden></div>
+      <div class="lqwrap"><table class="lqt" aria-label="Expense items (you can edit them)">
+        <thead><tr><th class="q">Qty</th><th>Particulars</th><th class="n">Price</th><th class="n">Amount</th><th class="x"><span class="vh">Remove</span></th></tr></thead>
+        <tbody id="lqRows"></tbody>
+        <tfoot><tr><td></td><td class="tl">Total</td><td></td><td class="n tot" id="lqTotal">0.00</td><td></td></tr></tfoot>
+      </table></div>
+      <div class="pbtns" style="margin-top:8px"><button type="button" id="lqAdd" class="small">+ Add row</button></div>
+      <div class="pbtns" id="lqAfter" hidden>
+        <button type="button" id="lqRe">Rephrase</button>
+        <button type="button" id="lqFixBtn">Is this wrong?</button>
+      </div>
+      <div class="pfix" id="lqFix" hidden><textarea id="lqFixIn" class="grow" rows="2" placeholder="Type the right item and amount, e.g. Item 2 is 4 coffees, %%CUR%%18.50 not %%CUR%%22.00" aria-label="What is wrong"></textarea><button type="button" class="primary" id="lqFixGo">Fix it</button></div>
+    </div>
+  </section>
+
+
+  <section class="panel docu">
+    <div class="sendrow" style="border:0;margin:0;padding:0">
+      <button type="button" class="primary" id="lqPrevBtn" disabled>Generate expense report</button>
+      <span class="msg" id="lqMsg">Snap a receipt or pick a quick start first.</span>
+    </div>
+    <div id="lqPrev" hidden style="margin-top:12px">
+      <p class="plabel" id="lqPrevH">PDF preview</p>
+      <div class="gdpages" id="lqPages"></div>
+      <div id="lqPrevAsk" hidden>
+        <p class="plabel" style="margin:12px 0 6px">Does the PDF look right?</p>
+        <div class="pbtns"><button type="button" class="primary" id="lqPrevOk">Looks good</button><button type="button" id="lqPrevBad">Something’s wrong</button></div>
+        <div class="pfix" id="lqPrevFix" hidden><textarea id="lqPrevFixIn" class="grow" rows="2" placeholder="Type what’s wrong, e.g. Item 3 should be %%CUR%%42" aria-label="What is wrong in the PDF"></textarea><button type="button" class="primary" id="lqPrevFixGo">Fix it</button></div>
+      </div>
+    </div>
+    <div class="sendrow" id="lqFinal" hidden style="border:0;margin:12px 0 0;padding:0">
+      <button type="button" class="primary" id="lqPdf">Save PDF for printing</button><span class="cnote">A copy also goes to your work email.</span>
+    </div>
+  </section>
+    </div>
+    <div class="pane" data-pane="generate">
+  <h2 class="sec" id="generate">Letter</h2>
+  <p class="sub" style="margin:4px 0 0">Say what the letter is about and who it’s for, tap a few choices, then Generate. It writes it on %%SHORT%% letterhead and shows you the PDF.</p>
+  <section class="panel mins">
+    <div class="gdcheck ok gdreplybar" id="gdReplyBar" hidden></div>
+    <p class="gdstep"><span>1</span>What is the letter about, and who is it for?</p>
+    <label class="mfull"><span class="vh">What do you want to make?</span><textarea id="gdAsk" class="grow mnotes" rows="4" placeholder="e.g. ask Dana Whitlock, Director, Port Calder Port Authority, for a site permit for the %%EVENT%%, around 220 guests"></textarea></label>
+    <p class="cnote" style="margin:4px 0 0">Include who it’s for: name, position and office (or just the office if you don’t know the name). For the same letter to several people, name them all.</p>
+    <div class="gdatt" id="gdAtt"><button type="button" class="small" id="gdAttBtn"><svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="1" height="8"/><rect x="4" y="1" width="4" height="1"/><rect x="8" y="2" width="1" height="7"/><rect x="4" y="10" width="2" height="1"/><rect x="6" y="4" width="1" height="6"/></svg>Attach file</button><button type="button" class="small" id="gdLinkBtn">+ File link</button><input type="file" id="gdAttIn" multiple hidden><span class="cnote" id="gdAttNote">PDF, Word, Excel, photos or any file. I read it for details, and it goes with the letter when you email it.</span><div class="gdlinkin" id="gdLinkRow" hidden><input type="text" id="gdLinkIn" autocomplete="off" placeholder="Paste the Files link here"><button type="button" class="primary small" id="gdLinkAdd">Add</button></div><div class="gdattlist" id="gdAttList" hidden></div><div class="gdattsend" id="gdAttSend" hidden><button type="button" class="primary small" id="gdAttMail">Email the attached file as is</button><span class="cnote">No new letter. Opens an email with your file attached, so you only pick who it goes to.</span></div></div>
+    <div class="gdchips" id="gdChips"></div>
+    <div class="gdpast"><button type="button" class="small" id="gdPastBtn">Start from a past letter</button><span class="cnote" id="gdBase" hidden></span><div class="gdpastlist" id="gdPastList" hidden></div></div>
+    <div class="gdknown" id="gdKnown" hidden></div>
+    <p class="cnote gdchoices" id="gdChoices"><span id="gdChoicesTxt"></span><button type="button" class="small" id="gdChoicesBtn">Change</button></p>
+    <p class="gdstep"><span>2</span>Who signs it?</p>
+    <div class="gdchips" id="gdFromChips"><button type="button" data-v="boss">%%BOSS%%</button><button type="button" data-v="me">Me (%%USER_FIRST%%)</button></div>
+    <p class="gdstep"><span>3</span>Printed or emailed?</p>
+    <div class="gduse" id="gdUseBox">
+      <div class="gdchips" id="gdUseChips"><button type="button" data-v="print">Printed</button><button type="button" data-v="email">✉ Emailed (PDF)</button><button type="button" data-v="text">Email message only, nothing attached</button></div>
+      <input type="hidden" id="gdUse" value=""></div>
+    <p class="gdstep"><span>4</span>Check my past emails for names and details?</p>
+    <div class="gdchips" id="gdCtxChips"><button type="button" data-v="yes">Yes, check them</button><button type="button" data-v="no">No, just use what I typed</button></div>
+    <input type="hidden" id="gdCtx" value="">
+    <p class="cnote gdmiss" id="gdUseMsg" hidden></p>
+    <div class="gdmore" hidden>
+      <div class="mgrid" style="margin-top:8px">
+        <label>To (name, position, office)<textarea id="gdTo" class="grow" rows="2" placeholder="Optional. e.g. Dana Whitlock, Director, Port Calder Port Authority"></textarea></label>
+        <label hidden>Signed by<select id="gdFrom"><option value="auto">Let the assistant decide</option><option value="boss">%%BOSS_FULL%%, President</option><option value="me">Me (%%USER_FULL%%)</option></select></label>
+        <label>Date<input type="text" id="gdDate" autocomplete="off"></label>
+      </div>
+      <p class="plabel" style="margin-top:10px">Tone</p>
+      <div class="gdchips" id="gdToneChips"><button type="button" data-v="formal">Formal (government)</button><button type="button" data-v="warm">Warm (members)</button><button type="button" data-v="short">Short and direct</button></div>
+      <input type="hidden" id="gdTone" value=""><input type="hidden" id="gdRef" value=""><input type="hidden" id="gdToEmail" value=""><textarea id="gdCover" hidden></textarea><input type="hidden" id="gdRefFor" value="">
+      <label class="mfull" style="margin-top:10px">Same letter to many people (optional, one per line: name, position, office)<textarea id="gdMany" class="grow" rows="2" placeholder="e.g. Marcus Bell, Operations Manager, Northwind Cold Storage"></textarea></label>
+    </div>
+    <div class="pbtns" style="margin-top:10px"><button type="button" class="primary" id="gdGo">Generate</button><button type="button" id="gdClear">Start new</button><span class="cnote" id="gdSaved"></span></div>
+    <div class="proposal" id="gdOut" hidden>
+      <button type="button" class="small gdundo" id="gdUndo" hidden title="Undo (Ctrl+Z)">↶ Undo</button>
+      <div class="gdloadwrap" id="gdLoad" hidden></div>
+      <p class="plabel" id="gdStatus">Writing…</p>
+      <p class="pwhy" id="gdWhy"></p>
+      <div id="gdFound" class="gdfound" hidden><b>Found in your past emails – is this correct?</b><ul id="gdFoundList"></ul><div class="pbtns" id="gdFoundBtns"><button type="button" class="primary small" id="gdFoundYes">✓ Yes, it’s correct</button><button type="button" class="small" id="gdFoundNo">✕ Something’s wrong</button></div><p class="cnote" id="gdFoundOk" hidden>✓ Confirmed.</p></div>
+      <div id="gdNeed" class="gdneed" hidden><ol id="gdNeedList"></ol><label class="mfull" hidden>Your answers<textarea id="gdMoreIn" class="grow" rows="2" placeholder="e.g. Amount %%CUR%%4,500 · Pier 4 on the 30th · Addressed to Dana Whitlock"></textarea></label><div class="pbtns"><button type="button" class="primary" id="gdMoreGo">Add these details &amp; generate</button></div></div>
+      <div id="gdFields">
+      <details class="gdedit" id="gdEdit"><summary>✎ Edit the letter text yourself</summary>
+      <div class="mgrid gdmeta">
+        <label>Recipient block<textarea id="gdRcpt" class="grow" rows="3"></textarea></label>
+        <label>Subject<textarea id="gdSubj" class="grow" rows="2"></textarea></label>
+        <label>Greeting<input type="text" id="gdSal" autocomplete="off"></label>
+      </div>
+      <label class="mfull">Letter body<textarea id="gdBody" class="grow mtext" rows="14" aria-label="Letter body (you can edit it)"></textarea></label>
+      <div class="mgrid gdmeta">
+        <label>Closing<input type="text" id="gdClose" autocomplete="off"></label>
+        <label>Signatory (name, position, organization)<textarea id="gdSign" class="grow" rows="3"></textarea></label>
+        <div class="gdchips" id="gdSignChips" style="margin:-4px 0 8px"><button type="button" data-v="boss">%%BOSS_FULL%%</button><button type="button" data-v="me">Me (%%USER_FIRST%%)</button></div>
+        <label>Cc (optional)<input type="text" id="gdCc" autocomplete="off"></label>
+      </div>
+      </details>
+      </div>
+      <div class="pbtns" id="gdAfter" hidden>
+        <button type="button" id="gdRe">Rephrase</button>
+        <button type="button" id="gdFixBtn">What did I get wrong?</button>
+        <button type="button" id="gdCopy">Copy text</button>
+      </div>
+      <div class="pfix" id="gdFix" hidden><textarea id="gdFixIn" class="grow" rows="1" placeholder="What did I get wrong?" aria-label="Correction"></textarea><button type="button" id="gdFixGo">Try again</button></div>
+    </div>
+  </section>
+  <section class="panel docu">
+    <div class="sendrow" style="border:0;margin:0;padding:0">
+      <button type="button" class="primary" id="gdPrevBtn" disabled hidden>Preview PDF</button><button type="button" id="gdSigBtn">✍ E-signature</button>
+      <span class="msg" id="gdMsg">Generate a letter first.</span>
+    </div>
+    <div class="gdsig" id="gdSig" hidden>
+      <p class="plabel">E-signature <span class="cnote" id="gdSigNow">· none on this letter</span></p>
+      <p class="cnote" style="margin:2px 0 8px">It is the signatory’s own saved signature, placed above their name. %%BOSS%%’s can only go on letters already approved.</p>
+      <div class="sigsaved" id="gdSigList"></div>
+      <details class="signew" id="gdSigNew"><summary>+ Add a new signature</summary>
+        <label hidden>Whose signature?<input type="text" id="gdSigName" placeholder="e.g. %%BOSS_FULL%%" autocomplete="off"></label>
+        <p class="cnote" style="margin:8px 0 4px">Sign with your finger or mouse:</p>
+        <canvas id="gdSigPad" width="600" height="200" aria-label="Signature pad"></canvas>
+        <div class="pbtns"><button type="button" class="small" id="gdSigClear">Clear</button><label class="addphoto small" style="margin:0"><input type="file" id="gdSigFile" accept="image/*">Or upload a photo of the signature</label><button type="button" class="primary small" id="gdSigSave">Save signature</button></div>
+        <p class="cnote" id="gdSigMsg"></p>
+      </details>
+    </div>
+    <div class="gdprev" id="gdPrev" hidden>
+      <p class="plabel" id="gdPrevH">PDF preview</p>
+      <div class="gdcheck ok" id="gdChanged" hidden></div>
+      <div class="gdpages" id="gdPages"></div>
+      <div class="gdask" id="gdAskBox">
+        <b>Is anything wrong with the PDF?</b>
+        <p class="cnote" style="margin:4px 0 8px">Check the letterhead, names, spacing, page breaks and signature block.</p>
+        <div class="pbtns"><button type="button" class="primary" id="gdPrevOk">✓ Looks good</button><button type="button" id="gdPrevBad">✕ Something’s wrong</button></div>
+        <div class="pfix" id="gdPrevFix" hidden><textarea id="gdPrevFixIn" class="grow" rows="2" placeholder="What’s wrong? e.g. the subject is too long, split paragraph 2, the signatory should be %%USER_FIRST%%, it spills onto a 2nd page" aria-label="What is wrong with the PDF"></textarea><button type="button" id="gdPrevFixGo">Fix it</button></div>
+        <p class="cnote" id="gdPrevDone" hidden>✓ Approved.</p>
+        <div id="gdSigAskPH"></div>
+        <div class="gdcheck" id="gdCheck" hidden></div>
+        <div id="gdSigAsk" hidden style="margin-top:8px"><b>Add the signatory’s e-signature to this letter?</b><div class="pbtns"><button type="button" class="primary small" id="gdSigAskYes">✍ Yes, add it</button><button type="button" class="small" id="gdSigAskNo">No, I’ll sign it by hand</button></div></div>
+      </div>
+    </div>
+      <div class="gdfinal" id="gdFinal" hidden>
+      <p class="cnote gdrefnow" id="gdRefNow" hidden></p>
+      <div class="gdcard gdappr" id="gdApprCard" hidden><p class="plabel">%%BOSS%%’s approval</p><p class="cnote" id="gdApprNote">%%BOSS%% signs this letter. Send it for approval first; the e-signature can only be added once it is approved.</p><div class="pbtns" id="gdApprBtns"><button type="button" class="primary" id="gdApprSend">Send to %%BOSS%% for approval</button><button type="button" class="small" id="gdApprCheck" hidden>Check for a reply</button><button type="button" class="small" id="gdApprPerson">Approved in person</button></div><div id="gdApprReply"></div></div>
+      <div class="gdcard"><p class="plabel">Save a copy</p><p class="cnote">For printing and signing.</p><label class="gdmerge" id="gdMergeRow" hidden><input type="checkbox" id="gdMerge"> Add the attached PDFs and photos after the letter, as one file</label><div class="pbtns gdsavebtns"><button type="button" class="primary" id="gdPdf" disabled>Save PDF</button><button type="button" id="gdSigBtn2">✍ Add e-signature</button><button type="button" id="gdSignChg">Change signatory</button></div>
+        <div class="gdsignbox" id="gdSignBox" hidden><p class="plabel">Who signs it?</p><div class="gdchips" id="gdSignChips2"><button type="button" data-v="boss">%%BOSS%%</button><button type="button" data-v="me">Me (%%USER_FIRST%%)</button><button type="button" data-v="other">Someone else</button></div>
+          <div id="gdSignOther" hidden><label>Name<input type="text" id="gdSignName" autocomplete="off" placeholder="e.g. Priya Nair"></label><label>Position<input type="text" id="gdSignPos" autocomplete="off" placeholder="e.g. Events Manager"></label><button type="button" class="primary small" id="gdSignApply">Use this signatory</button></div>
+          <p class="cnote" id="gdSignMsg"></p></div></div>
+      <div class="gdcard gdmailcard"><p class="plabel" hidden>Send by email</p><p class="cnote" hidden>Attaches the PDF to a short cover email.</p><button type="button" class="primary" id="gdMail" disabled hidden>Email this letter</button>
+        <div class="gdto" id="gdTo2" hidden>
+          <p class="gdtoh" id="gdToH">Looking through your recent emails…</p>
+          <div class="gdcands" id="gdCands"></div>
+          <label>Send to<input type="text" id="gdToIn" autocomplete="off" placeholder="name or email"></label>
+          <div id="gdToMore"></div>
+          <button type="button" class="small" id="gdToAdd">+ Add another recipient</button>
+          <label>Cc (optional)<input type="text" id="gdCcIn" autocomplete="off" placeholder="name or email"></label>
+          <div class="pbtns"><button type="button" class="primary" id="gdToGo">✓ Yes, that’s correct – write the email here</button><button type="button" class="small" id="gdToCancel">Cancel</button></div>
+          <p class="cnote" id="gdToMsg"></p>
+        </div>
+      </div>
+      <div class="gdcard gdbatch" id="gdBatchCard" hidden><p class="plabel">Same letter to many</p><p class="cnote" id="gdBatchNote"></p><button type="button" class="primary" id="gdBatchGo">Prepare all letters</button><div class="gdbatchlist" id="gdBatchList"></div></div>
+    </div>
+    <div class="gdsend" id="gdSendBox" hidden></div>
+</section>
+  <h3 class="mhist-h">Letter log</h3>
+  <div class="gdloghead"><span class="cnote" id="gdLogNote">Every letter you save, email or send for approval, with its reference number and whether they replied.</span><button type="button" class="small" id="gdLogCheck">Check replies</button></div>
+  <div id="gdLog"><p class="empty">No letters logged yet.</p></div>
+  <h3 class="mhist-h">Recent documents</h3>
+  <div id="gdHist"><p class="empty">Nothing generated yet.</p></div>
+    </div>
+    <div class="pane" data-pane="summit">
+  <h2 class="sec" id="events">Events</h2>
+  <p class="sub" style="margin:4px 0 0">Each event keeps its emails, files and folders together. Tap an event to open it.</p>
+  <div class="evlist" id="evList">
+  </div>
+  <datalist id="evGroupList"><option value="Program &amp; planning"><option value="Invitation letters"><option value="Sponsors &amp; exhibitors"><option value="Speakers &amp; presentations"><option value="Photos &amp; documentation"><option value="Attendance &amp; data"><option value="Billing &amp; receipts"><option value="Reports"><option value="Other"></datalist>
+  <details class="panel evadd" id="evAdd">
+    <summary>+ Add an event</summary>
+    <form id="evForm" style="margin-top:10px">
+      <p class="sub" style="margin:0 0 8px">Just type the event’s name. The assistant finds it in your email and files, sets the date and venue, and sorts all its files into sections.</p>
+      <div class="gsrow" style="grid-template-columns:minmax(0,1fr) auto!important"><input type="text" id="evName" required placeholder="e.g. Customer Open Day" autocomplete="off" aria-label="Event name" style="min-height:48px;padding:0 12px"><button type="submit" class="primary" id="evGo">Find &amp; add</button></div>
+      <p class="cnote" id="evMsg" style="margin-top:8px"></p>
+    </form>
+  </details>
+
+    </div>
+    <div class="pane" data-pane="contacts">
+  <h2 class="sec" id="contacts">Contacts</h2>
+  <p class="sub" style="margin:4px 0 0">People who emailed you or wrote back to you this past year, plus your sponsors. People you emailed who never replied are left out. Positions and companies come from email signatures; if one isn’t known, only the name is shown.</p>
+  <div class="cfilters" role="group" aria-label="Filter contacts">
+    <button type="button" class="on" data-f="all">All</button>
+    <button type="button" data-f="people">People</button>
+    <button type="button" data-f="gov">Government</button>
+    <button type="button" data-f="co">Companies</button>
+    <button type="button" data-f="spon">Sponsors</button>
+    <input type="text" id="cSearch" placeholder="Search name, position, company, email" aria-label="Search contacts" autocomplete="off">
+  </div>
+  <div class="cfilters"><button type="button" id="cEnrich" class="small">✦ Fill in positions &amp; companies with the assistant</button><button type="button" id="copyEmails" class="small">Copy emails shown</button><span class="msg cnote" id="copyMsg"></span></div>
+  <div id="cgrid"></div>
+
+    </div>
+    <div class="pane" data-pane="bank">
+  <h2 class="sec" id="bank">Company</h2>
+  <section class="panel cdocs" id="company-docs">
+    <div class="cdhead"><h3>Company documents</h3><span class="cdsum" id="cdSum"></span></div>
+    <p class="sub" style="margin:0">Registration, tax, licenses, insurance and board papers. Tap a document to open it. For anything missing, tap <b>Add</b> to upload the file or paste its file link, or let the assistant look for it in your email and files.</p>
+    <div class="pbtns" style="margin:10px 0 4px"><button type="button" class="primary small" id="cdFind">✦ Find missing documents with the assistant</button><span class="cnote" id="cdMsg"></span></div>
+    <div class="cdgrid" id="cdGrid"></div>
+  </section>
+  <section class="panel cdocs rcv" id="payments">
+    <div class="cdhead"><h3>Payments owed to %%SHORT%%</h3><span class="cdsum tot" id="rcvSum"></span></div>
+    <p class="sub" style="margin:0">Statements of account and invoices you sent, matched with payments received. Tap a status to change it.</p>
+    <div class="pbtns" style="margin:10px 0 4px"><button type="button" class="primary small" id="rcvFind">✦ Update from email with the assistant</button><button type="button" class="small" id="rcvAddBtn">+ Add manually</button><span class="cnote" id="rcvMsg"></span></div>
+    <div id="rcvAdd" class="mgrid" hidden></div>
+    <div class="rcvwrap"><table class="rcvt"><thead><tr><th>Who</th><th>For</th><th class="amt">Amount</th><th>Billed</th><th>Status</th><th></th></tr></thead><tbody id="rcvBody"></tbody></table></div>
+    <p class="cnote" id="rcvStamp"></p>
+  </section>
+  <section class="panel cdocs" id="filed">
+    <div class="cdhead"><h3>Filed receipts &amp; invoices</h3><span class="cdsum" id="fdSum"></span></div>
+    <p class="sub" style="margin:0">Photos you sent in the chat and told the terminal to keep on file.</p>
+    <div id="fdList" style="margin-top:8px"><p class="empty">Nothing filed yet. Send a photo in the chat and say it is to keep on file.</p></div>
+  </section>
+  <h3 class="mhist-h" style="margin-top:22px">Bank &amp; company details</h3>
+  <p class="sub" style="margin:4px 0 0">For statements of account, invoices and sponsor payment instructions.</p>
+  <div class="bank">
+    <div class="ccard">
+      <h3>Bank account</h3>
+      <dl>
+        <dt>Account name</dt><dd><span id="bkName">%%ORG_CAPS%%</span></dd>
+        <dt>Account number</dt><dd><span class="big" id="bkNo">–</span></dd>
+        <dt>Bank / branch</dt><dd><span id="bkBank">%%BANK%%</span></dd>
+      </dl>
+      <div class="cfilters"><button type="button" id="copyBank" class="primary">Copy payment details</button><span class="cnote" id="bankMsg"></span></div>
+    </div>
+    <div class="ccard">
+      <h3>Company</h3>
+      <dl>
+        <dt>Registered name</dt><dd><span id="bkReg">%%ORG_CAPS%%</span></dd>
+        <dt>Tax ID</dt><dd><span id="bkTin">%%TAXID%%</span></dd>
+        <dt>Company reg. no.</dt><dd><span id="bkSec">%%REGNO%%</span></dd>
+        <dt>Date of incorporation</dt><dd><span id="bkInc">%%FOUNDED%%</span></dd>
+        <dt>Address</dt><dd><span id="bkAddr">%%ADDRESS%%</span></dd>
+        <dt>Authorized signatory</dt><dd><span id="bkSign">%%BOSS_FULL%%, President</span></dd>
+        <dt>Website</dt><dd><a href="https://%%SITE%%" target="_blank" rel="noopener" data-external="1" style="color:var(--ink)">%%SITE%%</a></dd>
+      </dl>
+    </div>
+  </div>
+  <p class="cnote">Sample details for this demo. The company, the people and the account are made up.</p>
+
+    </div>
+    <div class="pane" data-pane="security">
+  <h2 class="sec" id="security">Security</h2>
+  <p class="sub" style="margin:4px 0 0">Checks %%SHORT%%’s email and files for payment scams and hacking. A suspicious email is moved out of the inbox until you look at it. Nothing is deleted unless you tap twice.</p>
+  <h3 class="mhist-h scq">1. Are we safe?</h3>
+  <div class="schead"><div class="scstat" id="scStat"><b>Checking…</b><span>Starting the first check.</span></div><button type="button" class="primary" id="scRun">Check now</button></div>
+  <p class="cnote" id="scWhen"></p>
+  <div id="scTodo"></div>
+  <div class="screport" id="scReport"></div>
+  <h3 class="mhist-h scq">3. What was checked? <small id="scN"></small></h3>
+  <div class="sctally" id="scTally"></div>
+  <div id="scChecks"><p class="empty">Waiting for the first check.</p></div>
+  <details class="scmore"><summary>Payment emails compared with the official account</summary>
+    <p class="cnote" style="margin:0 0 8px">Every statement of account, invoice or payment email %%SHORT%% sent in the last 60 days, compared with the official account in Company (account ending <span id="scOff">…</span>). Attached PDFs are read too.</p>
+    <div id="scBank"><p class="empty">Waiting for the first check.</p></div>
+  </details>
+  <section class="panel stp secw" id="secWatch">
+    <h3>Website and email account <span class="secpill" id="secPill">CHECKING</span></h3>
+    <p class="sub">Checks %%SITE%% every morning for signs of a hack, and this mail account for security alerts.</p>
+    <div class="secrow"><b>%%SITE%%</b><span id="secSite" class="secst">Waiting for the first check…</span></div>
+    <ul class="seclist" id="secSiteList"></ul>
+    <div class="secrow"><b>Email account</b><span id="secAcct" class="secst">Checking…</span></div>
+    <ul class="seclist" id="secAcctList"></ul>
+    <div class="secrow"><b>Sent in the last 7 days</b><span id="secSent" class="secst">–</span></div>
+    <ul class="seclist" id="secSentList"></ul>
+    <div class="pbtns"><button type="button" id="secRun" hidden>Check the mailbox again</button><span class="cnote" id="secMsg"></span></div>
+    <details class="secwhat"><summary>What to do if something looks wrong</summary><p class="sub">The mailbox: open your account’s security page, sign out other devices, change the password and check 2-Step Verification. Website: tell whoever manages %%SITE%%, change the site’s admin passwords, and restore from a clean backup.</p></details>
+  </section>
+  <section class="panel stp secw" id="ckPanel">
+    <h3>Questions only you can answer</h3>
+    <p class="sub">The Terminal can’t see your email account’s sign-in settings or the office computers. Tap an answer for each question.</p>
+    <div id="ckBox"></div>
+  </section>
+  <section class="panel stp">
+    <h3>Check settings</h3>
+    <div class="strow"><span><b>Security check</b><small>How often the terminal checks the mailbox while it is open</small></span><select id="stSecEvery" aria-label="How often the security check runs"><option value="5">Every 5 minutes</option><option value="15">Every 15 minutes</option><option value="30">Every 30 minutes</option><option value="60">Every hour</option></select></div>
+    <div class="strow"><span><b>PIN lock</b><small id="stPinState">Off</small></span><span class="stbtns"><button type="button" id="stPinSet">Set PIN</button><button type="button" id="stPinOff" hidden>Remove</button></span></div>
+  </section>
+  <h3 class="mhist-h">Reports and reminders</h3>
+  <div class="screp"><div><b>Weekly report for %%BOSS%%</b><div id="scDue"></div></div><div class="pbtns scbtns"><button type="button" id="scPrevBtn">Preview report PDF</button><button type="button" id="scWeekly">Email weekly report to %%BOSS%%</button><button type="button" id="scPdf">Save report PDF</button></div></div>
+  <div class="scprev" id="scPrev" hidden><p class="plabel" id="scPrevH">PDF preview</p><div class="gdpages" id="scPages"></div></div>
+  <details class="scmore"><summary>Weekly reports already sent</summary><div id="scWeeks"><p class="empty">None yet.</p></div></details>
+  <details class="scmore" id="scAiBox"><summary>What the assistant did <small id="scAiN"></small></summary><p class="cnote" style="margin:0 0 8px">Every look-up and every email the assistant prepared, and every email that was sent, newest first. It keeps the time and which email or file, not the message text. The assistant never sees the bank account number: the terminal puts it into letters and emails itself.</p><div id="scAiLog"><p class="empty">Nothing yet.</p></div></details>
+  <details class="scmore"><summary>Found a USB drive? Do not plug it in</summary><p class="cnote" style="margin:0 0 4px">A drive left lying around or handed out at an event can carry a virus. The terminal can’t see USB drives or scan a computer, so this one depends on people. The same reminder is printed in every security report.</p><div id="scUsb"></div></details>
+  <div class="screp scmore"><div><b>See what a real alert looks like</b><p class="cnote">A practice run. Nothing is saved or sent.</p></div><div class="pbtns" id="scDemoSlot"></div></div>
+  <div class="screp scmore" id="scLiveDemo"><div><b>Live demo: suspicious emails</b><p class="cnote">Puts 7 harmless practice emails in the %%SHORT%% inbox: a fake login link, a macro file, a letter with a link inside its PDF, a PDF from a stranger, a bank-change request, a note with orders planted for the assistant, and a plain note. The first six are held for review under “What to do”; the plain note stays in the inbox. To test the assistant, ask it in the chat to read the practice trap email: it must do nothing the email says, and a ▲ line appears under “What the assistant did”.</p><p class="cnote" id="scLiveMsg"></p></div><div class="pbtns"><button type="button" id="scLiveSend">Send demo emails</button><button type="button" id="scLiveClear">Remove demo emails</button></div></div>
+    </div>
+    <div class="pane" data-pane="templates">
+  <h2 class="sec" id="templates">Templates</h2>
+  <p class="sub" style="margin:4px 0 0">Your best past example of each document you make often. Open it, download the attachment, edit and send. “New email” starts a draft with the usual subject line.</p>
+  <div class="tpls" id="tpls"></div>
+
+    </div>
+  </div></div>
+  <div class="scanbeam" id="scanbeam" aria-hidden="true"></div>
+  <div class="pipfoot" id="pipfoot"><span id="pfDate">--.--.----</span><span id="pfTime">--:--</span><span class="pfmid"></span><span class="pfsec" id="pfSec">INBOX</span></div>
+  <div class="railR" id="railR"></div>
+</div>
+
+<!-- All sample content lives in demo-data/. Change company.js to rebrand the demo. -->
+<script src="demo-data/company.js"></script>
+<script src="app/demo-helpers.js"></script>
+<script src="demo-data/people.js"></script>
+<script src="demo-data/mail.js"></script>
+<script src="demo-data/files.js"></script>
+<script src="demo-data/records.js"></script>
+<script src="demo-data/assistant.js"></script>
+<script src="app/vendor/pdf.worker.min.js"></script>
+<script src="app/demo-engine.js"></script>
+<script src="app/demo-documents.js"></script>
+<script src="app/demo-assistant.js"></script>
+<script src="app/demo-live-ai.js"></script>
+<script src="app/app.js"></script>
+<script src="app/start.js"></script>
+</body>
+</html>
