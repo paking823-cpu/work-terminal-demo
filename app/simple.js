@@ -59,28 +59,33 @@
   const asksBills = q => /^(please )?approve\b/i.test(q) && !/letter/i.test(q) || /\b(what|how much) do we owe\b/i.test(q) || /\b(bills?|invoices?)\b/i.test(q) && /\b(pay|due|approve|approval|check|waiting|stopped|what|which|any|show|list|need)\b/i.test(q) && !/\b(make|write|draft|letter|email|find|from|owes? us|unpaid by|section|bill for|create|send)\b/i.test(q) || /\bwhat do we owe\b|\b(needs?|waiting for) my (approval|decision|signature|ok)\b/i.test(q);
   const asksBrief = q => /^(please )?(brief me|give me (a|the|my) (brief|briefing|overview|summary)|(daily|morning) (brief|briefing|report)|what('s| is) (going on|happening|new|important)|what do i need to know|what should i (know|do)( first)?|status report|overview|(what|anything|is there anything).{0,20}\b(worry|worried|wrong|urgent|problems?|risks?)|any (problems?|risks?|issues?))/i.test(q) && !/email|letter|weekly|monthly|meeting|port|planning/i.test(q);
 
-  function billCards(w, api, note, only){
-    const all = window.ACCOUNTS.cards(), L = only ? all.filter(b => b.who === only) : all, clean = L.filter(b => b.state === 'check' && b.clean), T = window.ACCOUNTS.totals(), wait = L.filter(b => b.state === 'check').length; w.replaceChildren();
+  function billCards(w, api, note, only, some){
+    const all = window.ACCOUNTS.cards(), L = some ? all.filter(b => some.some(x => x.id === b.id)) : only ? all.filter(b => b.who === only) : all, clean = L.filter(b => b.state === 'check' && b.clean), T = window.ACCOUNTS.totals(), wait = L.filter(b => b.state === 'check').length; w.replaceChildren();
     w.append(el('p', 'fn-s', note || (only ? (L.length ? `We have ${L.length} open ${many(L.length, 'bill', 'bills')} from ${only}.` : `We owe ${only} nothing right now.`) : !L.length ? 'There are no bills to pay right now.' : (wait ? wait + many(wait, ' bill is', ' bills are') + ' waiting for approval. ' : 'Nothing is waiting for approval. ') + money(T.sum) + ' to pay in all.' + (T.stopped ? ' ' + T.stopped + many(T.stopped, ' is', ' are') + ' stopped. Do not pay ' + many(T.stopped, 'it', 'them') + ' yet.' : ''))));
-    if (clean.length > 1) w.append(api.btn('Approve the ' + clean.length + ' with no problems', () => { const n = clean.filter(b => window.ACCOUNTS.approve(b.id)).length; billCards(w, api, n + ' bills are approved. Nothing is paid until someone pays them from your bank.', only); }, 'small nextact big1'));
+    if (clean.length > 1) w.append(api.btn('Approve the ' + clean.length + ' with no problems', () => { const n = clean.filter(b => window.ACCOUNTS.approve(b.id)).length; billCards(w, api, n + ' bills are approved. Nothing is paid until someone pays them from your bank.', only, some); }, 'small nextact big1'));
     L.forEach(b => { const c = el('div', 'rcard bill' + (b.state === 'stop' ? ' stop' : '')), a = el('div', 'cacts'), top = el('div', 'rc-top'); top.append(el('b', 'rc-w', b.who), el('b', 'rc-sum', b.sum));
       c.append(top, el('div', 'rc-s', b.no + (b.due ? ', due ' + b.due : ', no due date')), el('p', 'rc-g', b.state === 'approved' ? 'Approved by ' + b.by + '. Pay it from your bank.' : (b.state === 'stop' ? 'Stopped. ' : '') + b.note));
-      if (b.state === 'check') a.append(api.btn('Approve', () => { if (window.ACCOUNTS.approve(b.id)) billCards(w, api, b.who + ', ' + b.sum + ', is approved. Nothing is paid until someone pays it from your bank.', only); }, 'small nextact'));
+      if (b.state === 'check') a.append(api.btn('Approve', () => { if (window.ACCOUNTS.approve(b.id)) billCards(w, api, b.who + ', ' + b.sum + ', is approved. Nothing is paid until someone pays it from your bank.', only, some); }, 'small nextact'));
+      if (b.state === 'approved') a.append(api.btn('Mark as paid', () => { window.ACCOUNTS.paid(b.id); billCards(w, api, b.who + ', ' + b.sum + ', is marked as paid.', only, some); }, 'small'));
       a.append(api.btn('See the bill', () => { api.open('#accountant'); window.ACCOUNTS.show(b.id); }, 'small')); c.append(a); w.append(c); });
     return w;
   }
+  // the whole day on one page. Each person gets their own work first.
   function brief(w, api){
     const d = data(), F = d.F, st = d.cards.filter(b => b.state === 'stop').length, wait = d.cards.filter(b => b.state === 'check').length, p = (h, t, q, label) => { const s = el('section', 'br'); s.append(el('h3', '', h), el('p', 'fn-s', t)); if (q) s.append(api.btn(label, () => api.send(q), 'small')); w.append(s); };
-    const late = d.rec.slice().sort((a, b) => a.billed < b.billed ? -1 : 1)[0], days = late ? Math.round((Date.now() - Date.parse(late.billed)) / 864e5) : 0;
-    p('Money', `We made ${whole(F.profit)} so far this year. There is ${whole(F.cash)} in the bank. ${F.month} so far: ${whole(F.mIn)} in, ${whole(F.mOut)} out.`, 'How are we doing this year?', 'See the graphs');
-    p('Waiting for a decision', wait || st ? `${wait} ${many(wait, 'bill needs', 'bills need')} approval, ${money(d.T.sum)} to pay in all.` + (st ? ` ${st} ${many(st, 'is', 'are')} stopped because something is wrong.` : '') : 'No bills are waiting.', d.cards.length ? 'What bills do we need to pay?' : '', 'See the bills');
-    p('Owed to us', d.rec.length ? `${money(d.owed)} from ${join(d.rec.map(x => x.who))}.` + (days > 14 ? ` ${late.who} has waited longest, ${days} days.` : '') : 'Everyone has paid.', d.rec.length ? 'Who still owes us money?' : '', 'See who owes us');
-    const care = d.due.slice(0, 2).map(x => runs(x) + '.'); if (d.held) care.push(d.held + many(d.held, ' email looks', ' emails look') + ' like a scam and ' + many(d.held, 'was', 'were') + ' kept out of the inbox.');
-    if (care.length) p('Be careful', care.join(' '), 'What do we need to renew?', 'See what to renew');
-    if (d.R && d.R.n) p('Email', `${d.R.n} ${many(d.R.n, 'email needs', 'emails need')} an answer. First: ${d.R.subject}.`, 'What needs my reply today?', 'See the emails');
+    const late = d.rec.slice().sort((a, b) => a.billed < b.billed ? -1 : 1)[0], days = late ? Math.round((Date.now() - Date.parse(late.billed)) / 864e5) : 0, S = {
+      money: () => p('Money', `We made ${whole(F.profit)} so far this year. There is ${whole(F.cash)} in the bank. ${F.month} so far: ${whole(F.mIn)} in, ${whole(F.mOut)} out.`, 'How are we doing this year?', 'See the graphs'),
+      bills: () => { if (d.cards.length) p(who() === PEOPLE.boss ? 'Waiting for a decision' : 'Bills', (wait ? `${wait} ${many(wait, 'bill needs', 'bills need')} approval, ${money(d.T.sum)} to pay in all.` : `No bill is waiting. ${money(d.T.sum)} is approved and still to pay.`) + (st ? ` ${st} more ${many(st, 'is', 'are')} stopped by the checks.` : ''), 'What bills do we need to pay?', 'See the bills'); },
+      owed: () => { if (late) p('Owed to us', `${money(d.owed)} from ${join(d.rec.map(x => x.who))}. ${late.who} has waited longest, ${days} ${many(days, 'day', 'days')}.`, 'Who still owes us money?', 'See who owes'); },
+      care: () => { const care = d.due.slice(0, 2).map(x => runs(x) + '.'); if (d.held) care.push(d.held + many(d.held, ' email looks', ' emails look') + ' like a scam and ' + many(d.held, 'was', 'were') + ' kept out of the inbox.'); if (care.length) p('Be careful', care.join(' '), 'What do we need to renew?', 'See what to renew'); },
+      mail: () => { if (d.R && d.R.n) p('Email', `${d.R.n} ${many(d.R.n, 'email needs', 'emails need')} an answer. First: ${d.R.subject}.`, 'What needs my reply today?', 'See the emails'); },
+      tasks: () => { const T = window.TASKS && window.TASKS.ready() ? window.TASKS.list().filter(t => !t.done) : []; if (T.length) p('Your tasks', `${T.length} ${many(T.length, 'task is', 'tasks are')} open. First: ${T[0].text}.`, 'Show my tasks', 'See the list'); },
+      meet: () => { const c = (window.DEMO_DATA.calendar || [])[0]; if (c) p('Next meeting', `${c[2]}, ${c[0]} at ${c[1]}. ${c[3]}.`, 'What meetings do I have?', 'See all meetings'); }
+    };
+    (who() === PEOPLE.boss ? ['money', 'bills', 'owed', 'care', 'meet', 'mail'] : who() === PEOPLE.finance ? ['bills', 'owed', 'care', 'money', 'meet'] : ['mail', 'tasks', 'meet', 'care', 'owed']).forEach(k => S[k]());
     return w;
   }
-  const HELP = [['Money', ['How are we doing this year?', 'Show the financial statements for ' + (new Date().getFullYear() - 1), 'Can we afford a truck for ' + C.CUR + '60,000?']], ['Bills and customers', ['What bills do we need to pay?', 'Who still owes us money?', 'Who are our biggest customers?']], ['Email and letters', ['What needs my reply today?', 'Write a thank-you letter to Dana Whitlock', 'Show the held emails']], ['Everything else', ['Find the venue contract', 'What do we need to renew?', 'What meetings do I have?', 'Show my tasks']]];
+  const HELP = [['Money', ['How are we doing this year?', 'Show the financial statements for ' + (new Date().getFullYear() - 1), 'Can we afford a truck for ' + C.CUR + '60,000?', 'Forecast the next three months', 'Where can we save money?']], ['Bills and customers', ['What bills do we need to pay?', 'Who still owes us money?', 'Who are our biggest customers?']], ['Email and letters', ['What needs my reply today?', 'Write a thank-you letter to Dana Whitlock', 'Show the held emails']], ['Everything else', ['Find the venue contract', 'What do we need to renew?', 'What meetings do I have?', 'Show my tasks', 'Make the text bigger']]];
   function help(w, api){ w.append(el('p', 'fn-s', 'Ask in your own words. Here are some things to try. Tap one.')); HELP.forEach(([h, L]) => { w.append(el('h3', '', h)); const b = el('div', 'hm-eg'); L.forEach(t => b.append(api.btn(t, () => api.send(t)))); w.append(b); }); return w; }
   function late(api){ const d = data(), now = new Date(); now.setHours(0, 0, 0, 0); const B = d.cards.filter(b => b.state !== 'stop' && b.due && Date.parse(b.due) < now), old = d.rec.map(x => [x, Math.round((Date.now() - Date.parse(x.billed)) / 864e5)]).filter(x => x[1] > 14).sort((a, b) => b[1] - a[1]), w = el('div', 'fn');
     w.append(el('h3', '', 'Bills we should have paid'), el('p', 'fn-s', B.length ? B.map(b => b.who + ' ' + b.no + ', ' + b.sum + ', was due ' + b.due).join('. ') + '.' : 'None. Nothing we owe is late.'), el('h3', '', 'Customers who have not paid us'), el('p', 'fn-s', old.length ? old.map(([x, n]) => x.who + ': billed ' + n + ' days ago, ' + x.what).join('. ') + '.' : 'Nobody has waited more than two weeks.')); if (old.length) w.append(api.btn('Write a reminder to ' + old[0][0].who, () => api.send('Draft a payment reminder to ' + old[0][0].who), 'small')); return {node: w, text: w.textContent}; }
@@ -89,8 +94,10 @@
   function sign(t){ const p = who(); if (p === PEOPLE.staff) return t; const L = String(t).split('\n'); for (let i = L.length - 1, n = 0; i >= 0 && n < 8; i--, n++) if (L[i].trim() === C.USER_FULL){ L[i] = p.full; if ((L[i + 1] || '').trim() === C.USER_ROLE) L[i + 1] = p.role; break; } return L.join('\n'); }
   // gives back what to show and what the assistant should remember, or nothing
   function answer(q, api){
+    q = window.FINANCE.tidy(q);
+    const day = window.DAILY.answer(q, api, {el, many, money, join, data, who, C, P, facts, late, meet, billCards}); if (day && !day.brief) return day;
     if (replies(q) && window.__replyTop) return {replies: true};
-    if (asksBrief(q)){ const n = brief(el('div', 'fn'), api); return {node: n, text: [...n.querySelectorAll('h3,p')].map(x => x.textContent).join(' ')}; }
+    if (day || asksBrief(q)){ const n = brief(el('div', 'fn'), api); return {node: n, text: [...n.querySelectorAll('h3,p')].map(x => x.textContent).join(' ')}; }
     if (asksHelp(q)) return {text: 'Showed what can be asked.', node: help(el('div', 'fn'), api)};
     if (asksLate(q)) return late(api);
     if (asksMeet(q) && window.DEMO_DATA.calendar) return meet(api);
@@ -98,5 +105,5 @@
     if (asksBills(q) && window.ACCOUNTS) { const low = ' ' + q.toLowerCase() + ' ', names = [...new Set(Object.values(window.DEMO_INVOICES.vendors).map(v => v.name).concat(window.ACCOUNTS.cards().map(b => b.who)))], only = names.find(n => low.includes(n.toLowerCase().split(' ')[0])); return {node: billCards(el('div', 'fn'), api, '', only), text: window.ACCOUNTS.summary()}; }
     return null;
   }
-  window.SIMPLE = {paint, facts, answer, who, sign};
+  window.SIMPLE = {examples: () => who().eg.filter(x => x[1]).map(x => x[1]), paint, facts, answer, who, sign};
 })();

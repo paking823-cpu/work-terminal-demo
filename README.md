@@ -17,10 +17,11 @@ Everything in it is made up. The company is **Kestrel Bay Logistics, Inc.**, a f
 ## What it does
 
 - **Simple home:** one box to ask anything, and four plain lines about today. Choose who is using it (Alex, Grace or Evelyn) and the lines change to what that person needs.
-- **Finances in the chat:** ask "show me the financial statements for 2025" and get graphs, profit and loss, balance sheet and cash flow, with a spreadsheet to save.
+- **Finances in the chat:** ask "show me the financial statements for 2025" and get graphs, profit and loss, balance sheet and cash flow, with a spreadsheet or PDF to save. It also does a trial balance, a three-month forecast, the profit margin and "can we hire 2 people at 3,000 a month?".
 - **Inbox:** says what each person wants and by when, and lists what needs a reply first.
 - **Create:** turns a short request into letters, minutes, attendance sheets, certificates and expense reports, as PDFs.
-- **Accountant:** reads the bills that arrive by email, checks them, and lists what to pay. A person approves. It never pays anyone.
+- **Accountant:** reads the bills that arrive by email, checks them, and lists what to pay. A person approves, pays from the bank, then taps *Mark as paid*. It never pays anyone.
+- **Everyday help:** "mark the first task done", "Juniper paid us", "undo that", "what is 15% of 2400", "how do I attach a file", "make the text bigger".
 - **Security:** spots payment scams and look-alike addresses, and moves them out of the inbox.
 - **Events and company papers:** keeps emails, files and receipts together, and warns before a permit or policy expires.
 - **Assistant box:** ask in plain words, such as "Who still owes Kestrel Bay money?"
@@ -69,7 +70,7 @@ Before you start: All tools → Settings → *Reset the demo*.
 6. Ask `What bills do we need to pay?` and press **Approve the 2 with no problems**. Nothing is paid.
 7. Choose **Grace** or **Alex** to show that each person gets their own page.
 
-**More to ask:** How are we doing this year? · Compare 2024 and 2025 · Second quarter 2025 profit · How much did we spend on fuel? · Who are our biggest customers? · Who still owes us money? · Which invoices are overdue? · What meetings do I have? · What needs my reply today? · What can you do?
+**More to ask:** Trial balance · Forecast the next three months · Where can we save money? · Will we run out of cash? · Save the 2025 statements as PDF · How are we doing this year? · Compare 2024 and 2025 · Second quarter 2025 profit · How much did we spend on fuel? · Who are our biggest customers? · Who still owes us money? · Which invoices are overdue? · What meetings do I have? · What needs my reply today? · What can you do?
 
 The finance figures are made up. Finance answers, bills and the briefing are worked out by the app itself, so they are the same every time, with or without Claude. "Using it as" is a view for the demo. It is not a login and does not hide anything from anyone.
 
@@ -137,6 +138,7 @@ Tips:
 - `demo-data/` – everything made up (edit this)
 - `app/app.js`, `app/styles.css` – the product
 - `app/simple.js` – the simple home, the briefing and the answers the app gives by itself
+- `app/daily.js` – everyday questions: tasks, payments, bills, sums, dates and "how do I"
 - `app/finance.js` – financial statements and graphs
 - `app/accountant.js` – the Accountant section
 - `app/demo-*.js`, `app/start.js` – the stand-in mailbox, files and assistant

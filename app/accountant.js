@@ -103,7 +103,7 @@
     if (b.type === 'invoice'){ if (!b.due) add(false, 'No due date on it.'); else { const n = days(b.due); add(n >= 0, n < 0 ? 'Overdue by ' + -n + (n === -1 ? ' day.' : ' days.') : n === 0 ? 'Due today.' : 'Due in ' + n + (n === 1 ? ' day.' : ' days.')); } }
     return L;
   }
-  const status = b => { if (b.state === 'approved') return 'approved'; if (b.state === 'filed' || b.state === 'aside') return 'done'; const L = checks(b); if (b.state === 'note') return b.seen ? 'done' : 'check'; return L.some(c => c.stop) ? 'stop' : 'check'; };
+  const status = b => { if (b.state === 'approved') return 'approved'; if (b.state === 'filed' || b.state === 'aside' || b.state === 'paid') return 'done'; const L = checks(b); if (b.state === 'note') return b.seen ? 'done' : 'check'; return L.some(c => c.stop) ? 'stop' : 'check'; };
   const clean = b => b.type === 'invoice' && status(b) === 'check' && checks(b).every(c => c.ok);
 
   // ---------- the inbox is read when the app opens and each time an email comes in ----------
@@ -156,6 +156,9 @@
   function approve(b){ if (checks(b).some(c => c.stop)) return; b.okAt = new Date().toISOString(); b.okBy = window.SIMPLE.who().full; set(b, 'approved', 'Approved for payment, ' + $$(b.total)); say(b.vendor + ' ' + b.number + ' is approved. Pay it by ' + (nice(b.due) || 'the agreed date') + ' from your bank.'); }
   function approveClean(){ const L = S.bills.filter(clean); if (!L.length) return; L.forEach(b => { b.okAt = new Date().toISOString(); b.okBy = window.SIMPLE.who().full; b.state = 'approved'; log(b, 'Approved for payment, ' + $$(b.total)); }); openId = ''; settle(L); save(); draw(); say(L.length + (L.length === 1 ? ' bill' : ' bills') + ' approved, ' + $$(L.reduce((s, b) => s + b.total, 0)) + '.'); }
 
+  function paid(b){ b.paidAt = today(); set(b, 'paid', 'Marked as paid, ' + $$(b.total)); say(b.vendor + ' ' + b.number + ' is marked as paid.'); }
+  function unpaid(b){ b.paidAt = ''; b.state = 'approved'; log(b, 'Not paid after all, back to approved'); save(); draw(); }
+
   // write to the supplier: you read it, then send it (into the pretend Sent folder)
   function ask(b, host){
     const first = (Object.values(window.DEMO_PEOPLE).find(p => p[1] === b.from) || [''])[0], hi = first && !/billing|stationers/i.test(first) ? 'Hi ' + first.split(' ')[0] : 'Hello', bad = checks(b).filter(c => !c.ok), want = r2(b.net + b.tax);
@@ -171,7 +174,7 @@
     const L = S.bills.filter(b => b.type !== 'statement'); if (!L.length) return say('There is nothing to save yet.'); bOut.disabled = true;
     try { if (!window.XLSX) await new Promise((ok, no) => { const s = el('script'); s.src = 'app/vendor/xlsx.full.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
       const X = window.XLSX, head = ['Supplier', 'Document', 'Number', 'Date', 'Due date', 'Account', 'Net', 'Tax', 'Total', 'Status', 'Approved by', 'Approved on', 'Note'], when = s => s ? new Date(s + 'T12:00:00Z') : '';
-      const row = b => { const st = status(b); return [b.vendor, b.type === 'receipt' ? 'Receipt' : 'Invoice', b.number, when(b.date), when(b.due), b.account, b.net, b.tax, b.total, {approved: 'Approved, to pay', stop: 'Stopped', check: 'Waiting for a check', done: b.state === 'filed' ? 'Already paid' : 'Set aside'}[st], b.okBy || '', b.okAt ? when(iso(new Date(b.okAt))) : '', b.why || (checks(b).find(c => c.stop) || {}).t || '']; };
+      const row = b => { const st = status(b); return [b.vendor, b.type === 'receipt' ? 'Receipt' : 'Invoice', b.number, when(b.date), when(b.due), b.account, b.net, b.tax, b.total, {approved: 'Approved, to pay', stop: 'Stopped', check: 'Waiting for a check', done: b.state === 'paid' ? 'Paid ' + b.paidAt : b.state === 'filed' ? 'Already paid' : 'Set aside'}[st], b.okBy || '', b.okAt ? when(iso(new Date(b.okAt))) : '', b.why || (checks(b).find(c => c.stop) || {}).t || '']; };
       const sheet = R => { const w = X.utils.aoa_to_sheet([head].concat(R), {cellDates: true, dateNF: 'yyyy-mm-dd'}); for (let r = 1; r <= R.length; r++) for (const c of [6, 7, 8]){ const x = w[X.utils.encode_cell({r, c})]; if (x) x.z = '#,##0.00'; } w['!cols'] = [26, 10, 14, 12, 12, 24, 11, 10, 11, 20, 14, 12, 60].map(wch => ({wch})); return w; };
       const pay = L.filter(b => b.state === 'approved').map(row), book = X.utils.book_new();
       if (pay.length) pay.push(['Total', '', '', '', '', '', r2(pay.reduce((s, r) => s + r[6], 0)), r2(pay.reduce((s, r) => s + r[7], 0)), r2(pay.reduce((s, r) => s + r[8], 0))]);
@@ -202,7 +205,8 @@
       if (b.mid && !risky && !dup) act.append(btn(sum ? 'Ask for a corrected invoice' : 'Write to them', () => ask(b, host), sum ? 'primary small' : 'small'));
       if (!risky && !dup) act.append(btn('Set aside', () => set(b, 'aside', 'Set aside', 'Set aside by ' + C.USER_FIRST)));
     } else if (b.state === 'note'){ if (checks(b).some(c => !c.ok)) act.append(btn('Ask for the missing invoice', () => ask(b, host), 'primary small')); if (!b.seen) act.append(btn('Mark as checked', () => { b.seen = true; settle([b]); log(b, 'Statement checked'); openId = ''; save(); draw(); })); }
-    else if (b.state === 'approved' || b.state === 'aside') act.append(btn(b.state === 'approved' ? 'Undo approval' : 'Put back in the list', () => { b.okAt = b.okBy = b.why = ''; b.state = 'open'; log(b, 'Put back in the list'); save(); draw(); }));
+    else if (b.state === 'paid') act.append(btn('Undo, it is not paid', () => unpaid(b)));
+    else if (b.state === 'approved' || b.state === 'aside') act.append(...(b.state === 'approved' ? [btn('Mark as paid', () => paid(b), 'primary small')] : []), btn(b.state === 'approved' ? 'Undo approval' : 'Put back in the list', () => { b.okAt = b.okBy = b.why = ''; b.state = 'open'; log(b, 'Put back in the list'); save(); draw(); }));
     if (!b.mid && b.state !== 'approved') act.append(btn('Remove', () => { S.bills.splice(S.bills.indexOf(b), 1); files.delete(b.id); openId = ''; save(); draw(); say(b.file + ' is removed from the list.'); }));
     if (b.tid && window.go) act.append(btn('Open the email', () => window.go({type: 'thread', id: b.tid})));
     right.append(cl, act, host);
@@ -228,7 +232,7 @@
       const h = el('h3', 'ac-h ' + k, title); h.append(el('span', 'cnt', String(G.length))); box.append(h); G.sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
       G.forEach(b => { const w = el('div', 'ac-item ' + k), row = btn('', () => { openId = openId === b.id ? '' : b.id; draw(); }, 'ac-row'), c = checks(b), bad = c.find(x => x.stop) || c.find(x => !x.ok); row.setAttribute('aria-expanded', String(openId === b.id)); w.dataset.no = b.number;
         const who = el('span', 'ac-who'); who.append(el('b', '', b.vendor || 'Unknown supplier'), el('span', '', [{receipt: 'Receipt', statement: 'Statement'}[b.type] || 'Invoice', b.number].join(' ') + ' · ' + b.account));
-        const note = k === 'done' ? (b.state === 'filed' ? 'Already paid' + (b.date ? ' on ' + nice(b.date) : '') : b.state === 'note' ? 'Checked' : b.why) : k === 'approved' ? 'Approved by ' + b.okBy : (b.asked ? 'You wrote to them. ' : '') + (bad ? bad.t : 'All checks passed.');
+        const note = k === 'done' ? (b.state === 'paid' ? 'Paid on ' + nice(b.paidAt) : b.state === 'filed' ? 'Already paid' + (b.date ? ' on ' + nice(b.date) : '') : b.state === 'note' ? 'Checked' : b.why) : k === 'approved' ? 'Approved by ' + b.okBy : (b.asked ? 'You wrote to them. ' : '') + (bad ? bad.t : 'All checks passed.');
         row.append(who, el('span', 'ac-note', note), el('span', 'ac-due', b.type !== 'invoice' ? '' : b.due ? 'Due ' + nice(b.due).replace(/, \d{4}$/, '') : 'No due date'), el('span', 'ac-amt ac-priv', $$(b.total))); w.append(row); if (openId === b.id) w.append(detail(b)); box.append(w); }); });
   }
 
@@ -238,8 +242,10 @@
       return [g.check.length || g.approved.length ? s(g.check.concat(g.approved)) + ' to pay:\n' + g.approved.concat(g.check).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1).map(b => one(b) + (b.state === 'approved' ? ' (approved)' : ' (waiting for your check)')).join('\n') : 'There are no bills to pay right now.', g.stop.length ? 'Stopped, do not pay yet:\n' + g.stop.map(b => one(b) + '. ' + checks(b).find(c => c.stop).t).join('\n') : ''].filter(Boolean).join('\n\n'); },
     totals(){ const B = S.bills.filter(b => b.type === 'invoice'), pay = B.filter(b => ['check', 'approved'].includes(status(b))), next = pay.map(b => b.due).filter(Boolean).sort()[0]; return {sum: r2(pay.reduce((n, b) => n + b.total, 0)), count: pay.length, next: next ? nice(next).replace(/, \d{4}$/, '') : '', stopped: B.filter(b => status(b) === 'stop').length}; },
     // bills for the chat: what they are, what the checks say, and the one button
-    cards: () => S.bills.filter(b => b.type === 'invoice' && status(b) !== 'done').map(b => { const L = checks(b), bad = L.find(c => c.stop) || L.find(c => !c.ok); return {id: b.id, who: b.vendor, no: b.number, sum: $$(b.total), due: b.due ? nice(b.due) : '', state: status(b), clean: clean(b), note: bad ? bad.t : 'All checks passed.', by: b.okBy || ''}; }).sort((a, b) => ['stop', 'check', 'approved'].indexOf(a.state) - ['stop', 'check', 'approved'].indexOf(b.state) || ((a.due ? Date.parse(a.due) : 9e15) - (b.due ? Date.parse(b.due) : 9e15))),
+    cards: () => S.bills.filter(b => b.type === 'invoice' && status(b) !== 'done').map(b => { const L = checks(b), bad = L.find(c => c.stop) || L.find(c => !c.ok); return {id: b.id, who: b.vendor, no: b.number, sum: $$(b.total), due: b.due ? nice(b.due) : '', state: status(b), clean: clean(b), note: bad ? bad.t : 'All checks passed.', dup: L.some(c => c.stop && /already have/.test(c.t)), by: b.okBy || ''}; }).sort((a, b) => ['stop', 'check', 'approved'].indexOf(a.state) - ['stop', 'check', 'approved'].indexOf(b.state) || ((a.due ? Date.parse(a.due) : 9e15) - (b.due ? Date.parse(b.due) : 9e15))),
     approve(id){ const b = S.bills.find(x => x.id === id); if (b && status(b) === 'check'){ approve(b); return status(b) === 'approved'; } return false; },
+    paid(id){ const b = S.bills.find(x => x.id === id); if (b && b.state === 'approved') paid(b); },
+    unpaid(id){ const b = S.bills.find(x => x.id === id); if (b && b.state === 'paid') unpaid(b); },
     show(id){ openId = id; draw(); setTimeout(() => { const n = document.querySelector('.ac-row[aria-expanded="true"]'); n && n.scrollIntoView({block: 'start'}); }, 400); },
     parse, bills: () => S.bills, scan
   };

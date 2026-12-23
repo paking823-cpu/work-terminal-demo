@@ -3937,6 +3937,8 @@ async function archivePdf(doc, filename, subject, note, msgEl){
     } catch(e){
       const why = e && e.code === 'not_ready' ? 'The file has not arrived yet.' : 'Could not open this file (' + ((e && (e.message || e.code)) || 'error') + ').';
       st.textContent = why; card.append(btn('Try again', () => { card.remove(); filePdfCard(where, x); }, 'small')); sfx('err'); return {ok: false, why, name}; }
+    // a file shown here can be sent with "send it to …", like a page made here
+    try { const raw = new Uint8Array(await f.pdf.arrayBuffer()); let s = ''; for (let i = 0; i < raw.length; i += 32768) s += String.fromCharCode.apply(null, raw.subarray(i, i + 32768)); const uri = 'data:application/pdf;base64,' + btoa(s); lastDoc = {name, doc: {output: () => uri}}; } catch(e){}
     const note = [f.n + ' page' + (f.n > 1 ? 's' : '') + (f.n > 4 ? ' (first 4 shown here; all are in the PDF)' : '')];
     if (f.left) note.push('Only the first ' + f.n + ' pages were made. ' + f.left + ' more part' + (f.left > 1 ? 's are' : ' is') + ' missing');
     if (f.word) note.push('Made from a Word file. Check the pages before printing');
@@ -4531,7 +4533,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
       const acts = el('div', 'cacts'), rd = el('a', 'rc-read', 'Read it'); rd.href = mailUrl(th.id); acts.append(btn('Answer', () => { if (!busy) chatSend('Draft a reply to ' + who + ' about ' + subj); }, 'small nextact'), rd);
       c.append(el('b', 'rc-w', who), el('div', 'rc-s', subj), g, acts); bb.append(c); });
     if (L.length > from + 3){ const mo = btn('Show ' + Math.min(3, L.length - from - 3) + ' more', () => { mo.remove(); replyCards(from + 3); }, 'small'); bb.append(mo); }
-    if (!from) setTimeout(() => { out.scrollTop = Math.max(0, ((bb.previousElementSibling || bb).offsetTop) - 16); }, 30);
+    if (!from) setTimeout(() => { out.scrollTop += (bb.previousElementSibling || bb).getBoundingClientRect().top - out.getBoundingClientRect().top - 16; }, 30);
   }
   async function chatSend(q){
     q = String(q || '').trim(); if (!q && !PENDING.length) return;
@@ -4544,7 +4546,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
     // questions the terminal can answer by itself, at once and always the same way
     const own = !PENDING.length && window.SIMPLE.answer(q, {btn, send: t => { if (!busy) chatSend(t); }, open: h => { window.closeChat(); if (location.hash === h) showPane(); else location.hash = h; }});
     if (own){ bubble('me', q); let said = own.text; if (own.replies){ replyCards(0); said = 'Emails to answer: ' + window.__replyTop.list.slice(0, 8).map(th => nameOf(last(th).sender) + ' (' + (last(th).subject || '') + ')').join('; '); }
-      else { const bb = bubble('bot', ''); bb.classList.add('wide'); bb.append(own.node); setTimeout(() => { out.scrollTop = Math.max(0, ((bb.previousElementSibling || bb).offsetTop) - 16); }, 30); }
+      else { const bb = bubble('bot', ''); bb.classList.add('wide'); bb.append(own.node); setTimeout(() => { out.scrollTop += (bb.previousElementSibling || bb).getBoundingClientRect().top - out.getBoundingClientRect().top - 16; }, 30); }
       CHAT.push({role: 'user', content: q}, {role: 'assistant', content: said}); saveLive(); return; }
     const files = PENDING.slice(); PENDING = []; renderPending(); if (files.length) KEPT = {at: Date.now(), files: files.slice()};
     const meB = bubble('me', q || '(files)'); files.forEach(f => meB.append(el('span', 'cfile', '' + f.name)));
@@ -5940,6 +5942,7 @@ window.LETTER = {
   // toggles
   const TG = [
     ['Simple view', 'One box to ask in, and what matters today. Off = the full view with every section', () => LS('hudEasyPC') !== '0', on => { LS('hudEasyPC', on ? '1' : '0'); dispatchEvent(new Event('hud-easy')); if (!on && location.hash !== '#settings') location.hash = '#settings'; }],
+    ['Bigger text', 'Easier to read. Makes the words and buttons larger', () => window.BIGTEXT.get(), on => window.BIGTEXT.set(on)],
     ['Sound', 'Clicks and beeps when you tap', () => $('sndBtn').getAttribute('aria-pressed') !== 'false', () => $('sndBtn').click()],
     ['Privacy mode', 'Blur bank details, emails and contacts when showing the screen to someone', () => $('privBtn').getAttribute('aria-pressed') === 'true', () => $('privBtn').click()],
     ['Animations', 'Sliding pages and moving parts', () => LS('hudNoAnim') !== '1', on => { LS('hudNoAnim', on ? null : '1'); document.body.classList.toggle('noanim', !on); }],
@@ -6764,6 +6767,8 @@ window.LETTER = {
     } catch(e){ const c = e && e.code; msg.textContent = c === 'cancelled' ? 'Stopped.' : 'Couldn’t update (' + (c || e.message || 'error') + ').'; }
     finally { b.disabled = false; }
   });
+  // money came in: all of it, or a part. Gives back a way to undo it.
+  window.RECEIVE = (i, part) => { const x = items[i], was = JSON.stringify(x); if (part){ x.paid_amount = (x.status === 'partial' ? Number(x.paid_amount) || 0 : 0) + part; x.status = 'partial'; } else { x.status = 'paid'; x.paid_amount = Number(x.amount) || 0; } x.paid_date = new Date().toLocaleDateString('en-CA', {timeZone: DEMO.tz}); x.manual = true; save(); render(); return () => { const j = items.findIndex(y => y.id === x.id); if (j >= 0){ items[j] = JSON.parse(was); save(); render(); } }; };
   window.RECEIVABLES = () => items.map((x, i) => ({n: i + 1, who: x.who, what: x.what, amount: x.amount, billed: x.billed, status: x.status || 'unpaid', paid_amount: x.paid_amount || 0, paid_date: x.paid_date || '', note: x.note || ''}));
   // edits from the chat
   const rFind = q => { const s2 = String(q || '').toLowerCase().trim(); const n = Number(s2); if (n >= 1 && n <= items.length && String(n) === s2) return items[n - 1];

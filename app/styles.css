@@ -2210,3 +2210,6 @@ body.privacy .rc-sum{filter:blur(7px)}
 .rc-top .rc-w{flex:1;min-width:0}.rc-sum{flex:none}
 .hm-who span{white-space:nowrap}
 @media(max-width:620px){body.phonechat #gsClose{white-space:nowrap}body.phonechat.cwhome .chatt{font-size:21px!important}.hm-who{width:100%}.hm-who select{flex:1;min-width:0}}
+/* bigger text, from Settings or by asking */
+body.bigtext #gsOut>*{zoom:1.2}body.bigtext .pane{zoom:1.15}body.bigtext .ac-do{justify-content:flex-start}body.bigtext #gsForm textarea{font-size:23px!important}
+.fn-foot button+button{margin-left:0}

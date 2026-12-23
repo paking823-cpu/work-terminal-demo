@@ -18,7 +18,7 @@
       [/thank(s| you)\b/i, 'You’re welcome.', []],
       [/^(hi|hello|hey|good (morning|afternoon|evening))\b/i, 'Hello, ' + C.USER_FIRST + '. Five emails need a reply and four tasks are open this week. Where shall we start?', [['Show my replies', 'What needs my reply today?'], ['Show my tasks', 'Show my tasks']]]
     ],
-    fallback: 'That one is outside this demo’s script, so I won’t guess. I can show you the parts below with the sample data.',
+    fallback: 'I don’t have an answer for that in this demo, and I won’t guess. Try one of these, or say it another way.',
 
     // Expense reports: each receipt picture added gets the next one of these
     receipts: [
