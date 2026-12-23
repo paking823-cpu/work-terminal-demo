@@ -169,6 +169,9 @@
     file: async id => { const f = fileBy(id); return f ? window.DEMO_DOCS.blob(f) : uploads.get(id) || null; },
     signature: who => window.DEMO_DOCS.signature(who === 'boss' ? C.BOSS_FULL : C.USER_FULL),
     openLink, toast, box: BOX, search, docs,
+    // a new email comes in from outside. o: {from, subject, body, files, held}
+    deliver(o){ const t = newThread(), m = put(t, {from: o.from, to: [ME], cc: [], subject: o.subject, body: o.body, files: o.files || [], labels: o.held ? ['L-held', 'UNREAD'] : ['INBOX', 'UNREAD']}); changed(); return {id: m.id, threadId: t.id}; },
+    onMail(f){ watchers.add(f); return () => watchers.delete(f); },
     reset(){ try { Object.keys(sessionStorage).filter(k => /^demo:/.test(k)).forEach(k => sessionStorage.removeItem(k)); Object.keys(localStorage).filter(k => /^hud/.test(k)).forEach(k => localStorage.removeItem(k)); } catch(e){} location.hash = ''; location.reload(); }
   };
 })();

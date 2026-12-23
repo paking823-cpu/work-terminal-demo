@@ -214,6 +214,7 @@ function renderReply(threads){
     if (snzN) line('◷ ' + snzN + ' snoozed.', 'Show now', () => { allTodo.forEach(th => { if (snoozed(th)) delete SNOOZE[th.id]; }); saveSnooze(); renderReply(lastReplyThreads); });
   }
   document.getElementById('dockN').textContent = todo.length + (todo.length>=50 ? '+' : '');
+  window.__replyTop = {n: todo.length, list: tagged.map(x => x.th), subject: tagged[0] ? String(last(tagged[0].th).subject || '').replace(/^Re: /i, '') : ''};
   if (typeof hudNotify === 'function') hudNotify(tagged, todo.length);
 }
 let lastWaitThreads = [], WAITDONE = {}, wdRef = null;
@@ -247,7 +248,7 @@ let BRIEFS = {}; try { BRIEFS = JSON.parse(localStorage.getItem('hudBriefs') || 
 function withPrep(li, th){
   li.classList.add('nr');
   const k = th.id + ':' + (last(th).id || '');
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'nrb'; b.textContent = BRIEFS[k] ? 'Brief' : '✦ Prep me'; b.title = 'A short brief for this meeting: when, where, who, what to prepare';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'nrb'; b.textContent = BRIEFS[k] ? 'Brief' : 'Prep me'; b.title = 'A short brief for this meeting: when, where, who, what to prepare';
   b.addEventListener('click', async e => {
     e.preventDefault(); e.stopPropagation();
     let box = li.querySelector('.brief'); if (box && !b.dataset.busy){ box.remove(); return; }
@@ -273,7 +274,7 @@ function withPrep(li, th){
 // ===== Writing style learned from the user's sent emails =====
 let STYLE = null, styleRef = null, styleBusy = null;
 DEMO.use('db').then(d => { if (!d) return; styleRef = d.doc('style/profile'); styleRef.onSnapshot(s => { STYLE = s.exists && s.data().text ? s.data() : null; document.querySelectorAll('.stylebar .st').forEach(x => x.textContent = styleLabel()); }, () => {}); });
-const styleLabel = () => STYLE ? '✍ Drafts follow your writing style (learned ' + new Date(STYLE.at).toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: DEMO.tz}) + ')' : '✍ Your writing style isn’t learned yet';
+const styleLabel = () => STYLE ? 'Drafts follow your writing style (learned ' + new Date(STYLE.at).toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: DEMO.tz}) + ')' : 'Your writing style isn’t learned yet';
 const styleText = () => STYLE && STYLE.text ? 'your own writing style (learned from their sent emails – follow it for wording, greetings and sign-off, but keep it formal):\n' + STYLE.text + '\n\n' : '';
 function learnStyle(say){
   if (styleBusy) return styleBusy;
@@ -558,7 +559,7 @@ document.getElementById('cEnrich').addEventListener('click', async () => {
     }
     msg.textContent = 'Done: found positions or companies for ' + filled + ' of ' + done + ' people.'; sfx('ok');
   } catch(err){ msg.textContent = (err && err.code) === 'rate_limited' ? 'Too many requests right now. Try again later.' : 'Stopped (' + ((err && err.code) || 'error') + ').'; }
-  finally { b.dataset.run = ''; b.textContent = '✦ Fill in positions & companies with the assistant'; }
+  finally { b.dataset.run = ''; b.textContent = 'Fill in positions & companies with the assistant'; }
 });
 setTimeout(renderContacts, 0);
 
@@ -1515,6 +1516,23 @@ function composer(o){
   if (o.attach && o.attach.length){ const ab = el('div', 'attline'); ab.append(el('span', '', '' + o.attach.map(a => a.filename + ' (' + Math.max(1, Math.round(a.content.length * .75 / 1024)) + ' KB)').join(', '))); if (o.attach[0].blob) ab.append(btn('Preview', () => { const u = URL.createObjectURL(o.attach[0].blob); const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.dataset.external = '1'; document.body.append(a); a.click(); a.remove(); }, 'small')); f.append(ab); }
   const ai = aiPanel(o, body, () => ({to: toI.value, cc: ccI.value, su: suI ? suI.value : ''}));
   f.append(ai, body);
+  // files that go with the email: one the office already has, or one from this computer
+  const ATTS = [], attBox = el('div', 'cpatt'), attList = el('div', 'cpattl'), attPick = el('div', 'cpattp'); attPick.hidden = true;
+  const attPaint = () => { attList.replaceChildren(...ATTS.map((x, i) => { const d = el('span', 'cpa'); const rm = btn('Remove', () => { ATTS.splice(i, 1); attPaint(); }, 'small'); rm.setAttribute('aria-label', 'Remove ' + x.filename); d.append(el('b', '', x.filename), rm); return d; })); };
+  if (o.mode !== 'forward' && !(o.attach && o.attach.length)){
+    const own = el('input'); own.type = 'file'; own.multiple = true; own.hidden = true; own.setAttribute('aria-label', 'Attach files from this computer');
+    own.addEventListener('change', async () => { for (const x of [...own.files]){ if (x.size > 2e7){ msg.textContent = x.name + ' is over 20 MB. Send a link instead.'; continue; } const u = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = no; fr.readAsDataURL(x); }); ATTS.push({filename: x.name, mimeType: x.type || 'application/octet-stream', content: u.split(',')[1]}); } own.value = ''; attPaint(); });
+    const q = el('input'); q.type = 'text'; q.placeholder = 'Search the office files'; q.setAttribute('aria-label', 'Search the office files'); const res = el('div', 'cpattr');
+    const find = async () => { res.textContent = 'Looking…'; let L = []; try { const s = await (await DEMO.use('svc')).server('files'); const w = q.value.replace(/'/g, ' ').trim(); L = ((await s.search_files({query: w ? "fullText contains '" + w + "'" : '', pageSize: w ? 12 : 200})).files) || []; } catch(e){}
+      const said = (body.value + ' ' + ((o.m && o.m.plaintextBody) || '')).toLowerCase(), hit = n => { const W = n.toLowerCase().replace(/\.\w+$/, '').split(/[^a-z]+/).filter(x => x.length > 3); return W.length ? W.filter(x => said.includes(x)).length / W.length : 0; };
+      if (!q.value.trim()) L = L.map(x => [hit(x.title), x]).sort((x, y) => y[0] - x[0]).map(x => x[1]).slice(0, 8);
+      res.replaceChildren(...L.map(x => btn(x.title, () => { if (!ATTS.some(y => y.filename === x.title)) ATTS.push({filename: x.title, mimeType: x.mimeType}); attPaint(); }, 'small'))); if (!L.length) res.textContent = 'No file found with those words.'; };
+    let qt = 0; q.addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(find, 300); });
+    attPick.append(q, res, btn('From this computer', () => own.click(), 'small'), own);
+    attBox.append(btn('Attach a file', () => { attPick.hidden = !attPick.hidden; if (!attPick.hidden) find(); }, 'small'), attList, attPick); f.append(attBox);
+  }
+  const attOut = () => ATTS.length ? ATTS.map(x => Object.assign({}, x)) : undefined;
+  const attForgot = () => o.mode !== 'forward' && !ATTS.length && !(o.attach && o.attach.length) && /\b(attached|attaching|attachments?|enclosed)\b|\b(am|are|I['’]m|we['’]re) sending (you )?(the|our|a|an|both|my|these)\b/i.test(splitQuoted(body.value)[0]);
   if (o.restore){ const r = o.restore; toI.value = r.to || ''; ccI.value = r.cc || ''; if (bccI) bccI.value = r.bcc || ''; if (suI) suI.value = r.su || ''; body.value = r.body || ''; }
   f._snap = () => {
     if (f.dataset.done === '1' || !f.isConnected) return null;
@@ -1537,13 +1555,13 @@ function composer(o){
     if (!body.value.trim()){ msg.textContent = 'Write a message first.'; return; }
     const blanks = findBlanks(body.value + '\n' + (suI ? suI.value : ''));
     if (blanks.length){ msg.textContent = 'Not sent: the email still has missing info (' + blanks.join(', ') + '). Fill these in or tell the assistant the details first.'; sfx('err'); return; }
-    if (!armed){ armed = true; send.textContent = 'Tap again to send'; msg.textContent = 'Sending to ' + toL.join(', ') + (ccL.length ? ' (cc ' + ccL.join(', ') + ')' : ''); clearTimeout(t); t = setTimeout(() => { armed = false; send.textContent = 'Send'; }, 5000); return; }
+    if (!armed){ armed = true; send.textContent = 'Tap again to send'; msg.textContent = 'Sending to ' + toL.join(', ') + (ccL.length ? ' (cc ' + ccL.join(', ') + ')' : ''); if (attForgot()){ send.textContent = 'Send without a file'; msg.textContent = 'The email says you are sending a file, but nothing is attached. Tap “Attach a file” first.'; if (attPick.hidden) attBox.querySelector('button').click(); sfx('err'); } clearTimeout(t); t = setTimeout(() => { armed = false; send.textContent = 'Send'; }, attForgot() ? 15000 : 5000); return; }
     clearTimeout(t); send.disabled = true; send.textContent = 'Sending…';
     xmit('send', 'To: ' + toL.join(', '));
     try {
-      if (o.mode === 'reply') await gm('reply', {messageId: o.m.id, replyAll: !!o.all, to: toL, cc: ccL.length ? ccL : undefined, body: body.value});
+      if (o.mode === 'reply') await gm('reply', {messageId: o.m.id, replyAll: !!o.all, to: toL, cc: ccL.length ? ccL : undefined, body: body.value, attachments: attOut()});
       else if (o.mode === 'forward') await gm('forward', {messageId: o.m.id, to: toL, cc: ccL.length ? ccL : undefined, forwardText: body.value});
-      else await gm('send_message', {to: toL, cc: ccL.length ? ccL : undefined, bcc: bccL.length ? bccL : undefined, subject: suI.value.trim(), body: body.value, attachments: o.attach && o.attach.length ? o.attach.map(a => ({content: a.content, filename: a.filename, mimeType: a.mimeType})) : undefined});
+      else await gm('send_message', {to: toL, cc: ccL.length ? ccL : undefined, bcc: bccL.length ? bccL : undefined, subject: suI.value.trim(), body: body.value, attachments: o.attach && o.attach.length ? o.attach.map(a => ({content: a.content, filename: a.filename, mimeType: a.mimeType})) : attOut()});
       f.dataset.done = '1'; msg.textContent = 'Sent ✓'; send.textContent = 'Sent'; xmit('ok', 'Delivered to ' + toL.join(', '));
       if (draftId) gm('delete_draft', {draftId}).catch(() => {}); // the saved draft is now sent, so it leaves Drafts
       setTimeout(() => { if (o.after) o.after(); }, 1200);
@@ -1561,7 +1579,7 @@ function composer(o){
       if (o.attach && o.attach.length) p.attachments = o.attach.map(a => ({content: a.content, filename: a.filename, mimeType: a.mimeType}));
       if (draftId) await gm('update_draft', Object.assign({draftId}, p));
       else { if (o.mode === 'reply' && o.m) p.replyToMessageId = o.m.id; const r = await gm('create_draft', p); draftId = (r && (r.id || r.draftId)) || null; f._o.draftId = draftId; }
-      if (!quiet){ msg.textContent = 'Draft saved ✓ Find it under Drafts in Mail.'; sfx('ok'); }
+      if (!quiet){ msg.textContent = 'Draft saved ✓ Find it under Drafts in Mail.' + (ATTS.length ? ' Add the files again when you open it.' : ''); sfx('ok'); }
     } catch(e){ if (!quiet){ msg.textContent = 'Couldn’t save the draft: ' + ((e && (e.message || e.code)) || 'mail error') + '.'; sfx('err'); } }
     finally { dBusy = false; }
   };
@@ -1893,8 +1911,8 @@ function cavePanel(th){
 
 // PC layout: one section at a time on the "TV", buttons on the sides
 const pcMQ = window.matchMedia('(min-width:1100px)');
-const PANES = {'inbox':'inbox','tasks':'tasks','minutes':'minutes','attendance':'attendance','liquidation':'liquidation','generate':'generate','summit-files':'summit','events':'summit','contacts':'contacts','bank':'bank','templates':'templates','settings':'settings','security':'security','certificate':'certificate'};
-window.EASY = () => window.matchMedia('(max-width:760px)').matches || (function(){ try { return localStorage.getItem('hudEasyPC') === '1'; } catch(e){ return false; } })();
+const PANES = {'inbox':'inbox','tasks':'tasks','minutes':'minutes','attendance':'attendance','liquidation':'liquidation','generate':'generate','summit-files':'summit','events':'summit','contacts':'contacts','accountant':'accountant','bank':'bank','templates':'templates','settings':'settings','security':'security','certificate':'certificate'};
+window.EASY = () => window.matchMedia('(max-width:760px)').matches || (function(){ try { return localStorage.getItem('hudEasyPC') !== '0'; } catch(e){ return false; } })();
 const CREATE_KINDS = [['generate', 'Letter', 'Formal letter on %%SHORT%% letterhead'], ['minutes', 'Minutes', 'Minutes of the meeting'], ['attendance', 'Attendance', 'Team meeting sign-in sheet'], ['liquidation', 'Expenses', 'Expense report, fuel advance or cash advance'], ['certificate', 'Certificate', 'Appreciation, participation, appearance and more']];
 function showPane(){
   let key = (location.hash || '#inbox').slice(1);
@@ -1965,6 +1983,8 @@ window.addEventListener('hashchange', showPane); showPane();
 })();
 $('railR').append(document.getElementById('dock'));
 function fitReader(){
+  if (document.body.classList.contains('phonechat') && !document.querySelector('.gsearch').hidden){ reader.classList.remove('inscreen'); reader.style.cssText = ''; reader.classList.add('overchat'); return; }
+  reader.classList.remove('overchat');
   if (pcMQ.matches){ const r = $('screen').getBoundingClientRect(); Object.assign(reader.style, {top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px', right: 'auto', bottom: 'auto'}); reader.classList.add('inscreen'); }
   else { reader.removeAttribute('style'); reader.classList.remove('inscreen'); }
 }
@@ -1974,8 +1994,8 @@ if (pcMQ.matches) setDock(false);
 
 
 // ===== Terminal sounds (made in the browser, no audio files) =====
-let actx = null, sfxOn = true;
-try { sfxOn = localStorage.getItem('hudSfx') !== '0'; } catch(e){}
+let actx = null, sfxOn = false;
+try { sfxOn = localStorage.getItem('hudSfx') === '1'; } catch(e){}
 function ac(){
   if (!actx){ const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { actx = new C(); } catch(e){ return null; } }
   // Before the first tap the browser keeps audio paused. Don't queue sounds then: they would all burst out at once when it unpauses.
@@ -2048,7 +2068,7 @@ document.addEventListener('keydown', e => {
   const n = performance.now(); if (n - lastKey < 35) return; lastKey = n; sfx('key');
 }, true);
 const sndBtn = $('sndBtn');
-function paintSnd(){ sndBtn.textContent = sfxOn ? 'Snd on' : 'Snd off'; sndBtn.setAttribute('aria-pressed', String(sfxOn)); }
+function paintSnd(){ sndBtn.textContent = sfxOn ? 'Sound on' : 'Sound off'; sndBtn.setAttribute('aria-pressed', String(sfxOn)); }
 sndBtn.addEventListener('click', () => { sfxOn = !sfxOn; try { localStorage.setItem('hudSfx', sfxOn ? '1' : '0'); } catch(e){} paintSnd(); if (sfxOn) SFX.ok(); });
 paintSnd();
 // sounds for opening the screen, sending, and errors
@@ -2087,7 +2107,7 @@ let xTimer = null;
 function xmit(state, sub){
   const box = $('xBox'), wrap = $('xmit'); clearTimeout(xTimer);
   box.className = 'xbox' + (state === 'ok' ? ' ok' : state === 'err' ? ' bad' : '');
-  $('xT').textContent = state === 'ok' ? 'Message sent' : state === 'err' ? 'Transmission failed' : 'Transmitting';
+  $('xT').textContent = state === 'ok' ? 'Message sent' : state === 'err' ? 'Could not send' : 'Sending';
   if (state === 'send'){ const c = el('span', 'cur', '_'); $('xT').append(c); }
   $('xS').textContent = sub || (state === 'ok' ? 'Delivered to the mailbox. ✓' : state === 'err' ? 'Nothing was sent.' : 'Sending through the mail server…');
   wrap.hidden = false;
@@ -2132,7 +2152,7 @@ $('xmit').addEventListener('click', () => { if (!$('xBox').classList.length || $
 (function(){
   const N = 14, pool = [], CUR = /^url\("?(.+?)"?\)\s*(\d+)?\s*(\d+)?/;
   let i = 0, lx = -99, ly = -99, lt = 0;
-  const off = () => { if (document.body.classList.contains('noanim') || matchMedia('(prefers-reduced-motion: reduce)').matches) return true; try { return localStorage.getItem('hudNoTrail') === '1'; } catch(e){ return false; } };
+  const off = () => { if (document.body.classList.contains('noanim') || matchMedia('(prefers-reduced-motion: reduce)').matches) return true; return true; };   // trail removed with the retro look
   document.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     const now = performance.now();
@@ -3395,8 +3415,8 @@ async function archivePdf(doc, filename, subject, note, msgEl){
       const phrase = next();
       if (reduce){ t.placeholder = phrase; timer = setTimeout(run, 4500); return; }
       let n = 0;
-      const type = () => { if (document.activeElement === t || t.value){ t.placeholder = phrase; timer = setTimeout(run, 1500); return; } n++; t.placeholder = phrase.slice(0, n) + (n < phrase.length ? '▌' : ''); if (n < phrase.length) timer = setTimeout(type, 34 + Math.random() * 40); else timer = setTimeout(erase, 2600); };
-      const erase = () => { if (document.activeElement === t || t.value){ timer = setTimeout(run, 1500); return; } n -= 3; t.placeholder = n > 0 ? phrase.slice(0, n) + '▌' : ''; if (n > 0) timer = setTimeout(erase, 18); else timer = setTimeout(run, 350); };
+      const type = () => { if (document.activeElement === t || t.value){ t.placeholder = phrase; timer = setTimeout(run, 1500); return; } n++; t.placeholder = phrase.slice(0, n) + (n < phrase.length ? '|' : ''); if (n < phrase.length) timer = setTimeout(type, 34 + Math.random() * 40); else timer = setTimeout(erase, 2600); };
+      const erase = () => { if (document.activeElement === t || t.value){ timer = setTimeout(run, 1500); return; } n -= 3; t.placeholder = n > 0 ? phrase.slice(0, n) + '|' : ''; if (n > 0) timer = setTimeout(erase, 18); else timer = setTimeout(run, 350); };
       type();
     }
     t.placeholder = ASK[Math.floor(Math.random() * ASK.length)];
@@ -3425,7 +3445,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
   // Phone: chat is the home screen. ☰ shows the sections, the Chat button brings it back.
   (function(){
     const mq = window.matchMedia('(max-width:760px)');
-    const LBL = {gsClose: ['✕', 'Close', '☰', 'Sections'], chatNew: ['New chat', 'New chat', '+ New', 'New chat (old one stays in History)'], chatHist: ['History', 'History', '⟲', 'History'], chatSend: ['Send', 'Send', '↑', 'Send']};
+    const LBL = {gsClose: ['✕', 'Close', 'All tools', 'All tools'], chatNew: ['New chat', 'New chat', '‹ Home', 'Back to the home screen'], chatHist: ['History', 'History', '⟲', 'History'], chatSend: ['Send', 'Send', 'Ask', 'Ask']};
     let first = true;
     function apply(){
       const on = window.EASY(); document.body.classList.toggle('phonechat', on); document.body.classList.toggle('easypc', on && !mq.matches); document.body.classList.toggle('techchat', !on);
@@ -3622,26 +3642,17 @@ async function archivePdf(doc, filename, subject, note, msgEl){
   function homeScreen(){
     clearTimeout(cwTimer); document.body.classList.add('cwhome');
     const w = el('div', 'cwel'); const lg = el('span', 'cwlogo'); const im = el('img'); im.src = DEMO.blank; im.alt = ''; lg.append(im);
-    const ty = el('p', 'cwtype'); const tx = el('span'); const cur = el('i', 'cwcur'); ty.append(tx, cur); w.append(lg, ty); out.append(w);
+    w.classList.add('hm'); w.append(lg);
+    window.SIMPLE.paint(w, t => { if (!busy) chatSend(t); }, v => { inp.value = v; grow(inp); inp.focus(); try { inp.setSelectionRange(v.length, v.length); } catch(e){} });
+    out.append(w); out.scrollTop = 0; setTimeout(() => { out.scrollTop = 0; }, 80);
     let pv = null; try { pv = JSON.parse(localStorage.getItem('hudChatPrev') || 'null'); } catch(e){}
     if (pv && Array.isArray(pv.chat) && pv.chat.length && !CHAT.length){
-      const rb = btn('↺ Restore last chat · ' + new Date(pv.at).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: DEMO.tz}), () => {
+      const rb = btn('Go back to my last chat', () => {
         sfx('confirm'); flyHome(); try { localStorage.setItem('hudChatLive', JSON.stringify(Object.assign({}, pv, {at: Date.now()}))); localStorage.removeItem('hudChatPrev'); } catch(e){}
         if (!restoreLive()){ CHAT = pv.chat; out.replaceChildren(); CHAT.forEach(t => bubble(t.role === 'user' ? 'me' : 'bot', String(t.content))); }
         out.scrollTop = out.scrollHeight; }, 'small cwrest');
       w.append(rb);
     }
-    const hr = Number(new Date().toLocaleString('en-US', {hour: 'numeric', hour12: false, timeZone: DEMO.tz})) % 24;
-    const first = hr >= 21 || hr < 5 ? 'Up late, %%USER_FIRST%%?' : hr < 12 ? 'Good morning.' : hr < 18 ? 'Good afternoon.' : 'Good evening.';
-    const P = [first, 'What do you want to do today?', 'Any letters to send out?', 'Shall I check what needs a reply?', 'Who still owes %%SHORT%% money?', 'Need an SOA made?', 'What’s on the list this week?', 'Ready when you are, %%USER_FIRST%%.', 'Let’s clear the inbox.'];
-    let i = 0, n = 0, del = false;
-    const tick = () => {
-      if (!w.isConnected) return;
-      const t = P[i];
-      if (!del){ n++; tx.textContent = t.slice(0, n); if (n >= t.length){ del = true; cwTimer = setTimeout(tick, 2600); return; } cwTimer = setTimeout(tick, 45 + Math.random() * 50); }
-      else { n--; tx.textContent = t.slice(0, n); if (n <= 0){ del = false; i = (i + 1) % P.length; cwTimer = setTimeout(tick, 380); return; } cwTimer = setTimeout(tick, 22); }
-    };
-    tx.textContent = ''; cwTimer = setTimeout(tick, 500);
     // if something else lands in the chat (a reminder, a weekly report), the logo moves up like a first message
     const mo = new MutationObserver(() => { if (!w.isConnected){ mo.disconnect(); return; } if ([...out.children].some(c => c !== w)){ mo.disconnect(); flyHome(); } });
     mo.observe(out, {childList: true});
@@ -3687,7 +3698,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
     const chips = $('chatChips'); chips.replaceChildren();
     DEMO_DATA.assistant.suggestions.forEach(t => chips.append(btn(t, () => chatSend(t), 'small')));
   }
-  $('chatNew').addEventListener('click', () => { if (chatCtl) chatCtl.abort(); try { const lv = localStorage.getItem('hudChatLive'); if (lv && CHAT.length) localStorage.setItem('hudChatPrev', lv); localStorage.removeItem('hudChatLive'); } catch(e){} CHAT = []; busy = false; if (document.body.classList.contains('phonechat')) flyDown(); else chatWelcome(); });
+  $('chatNew').addEventListener('click', () => { if (chatCtl) chatCtl.abort(); try { const lv = localStorage.getItem('hudChatLive'); if (lv && CHAT.length) localStorage.setItem('hudChatPrev', lv); localStorage.removeItem('hudChatLive'); } catch(e){} CHAT = []; busy = false; chatWelcome(); });
   document.querySelectorAll('.pixslot').forEach(x => { x.innerHTML = pix(x.dataset.pix); });
   // ----- Quick deck: retro cartridges above the message box
   const DECK = [
@@ -3697,6 +3708,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
     ['list', 'Attendance', 'team meeting', 'send', 'Make the attendance sheet for today’s %%SHORT%% Team Meeting'],
     ['inbox', 'Replies', 'what’s waiting', 'send', 'What needs my reply today?'],
     ['check', 'Tasks', 'tick them off', 'tasks', ''],
+    ['coin', 'Bills', 'what we owe', 'send', 'What bills do we need to pay?'],
     ['coin', 'Payments', 'who owes us', 'send', 'Who still owes %%SHORT%% money?'],
     ['doc', 'SOA', 'next no. auto', 'fill', 'Make an SOA for '],
     ['send', 'Weekly', 'report to %%BOSS%%', 'weekly', ''],
@@ -3748,8 +3760,8 @@ async function archivePdf(doc, filename, subject, note, msgEl){
     if (!txt || !oldSeg || txt._retyping) return; const full = txt.textContent; const at = full.lastIndexOf(oldSeg); if (at < 0) return;
     txt._retyping = 1; const head = full.slice(0, at), tail = full.slice(at + oldSeg.length); let cur = oldSeg;
     const done = () => { txt._retyping = 0; const a = [...CHAT].reverse().find(t => t.role === 'assistant' && t.content.includes(oldSeg)); if (a) a.content = a.content.replace(oldSeg, newSeg); saveLive(); };
-    const back = () => { if (!txt.isConnected) return done(); if (cur.length){ cur = cur.slice(0, -Math.max(1, Math.ceil(cur.length / 40))); txt.textContent = head + cur + '▌' + tail; return setTimeout(back, 18); } typ(0); };
-    const typ = n => { if (!txt.isConnected) return done(); txt.textContent = head + newSeg.slice(0, n) + (n < newSeg.length ? '▌' : '') + tail; if (n < newSeg.length) return setTimeout(() => typ(n + 1), 32); done(); };
+    const back = () => { if (!txt.isConnected) return done(); if (cur.length){ cur = cur.slice(0, -Math.max(1, Math.ceil(cur.length / 40))); txt.textContent = head + cur + '|' + tail; return setTimeout(back, 18); } typ(0); };
+    const typ = n => { if (!txt.isConnected) return done(); txt.textContent = head + newSeg.slice(0, n) + (n < newSeg.length ? '|' : '') + tail; if (n < newSeg.length) return setTimeout(() => typ(n + 1), 32); done(); };
     setTimeout(back, 350);
   };
   function saveLive(){ try { localStorage.setItem('hudChatLive', JSON.stringify({at: Date.now(), chat: CHAT.slice(-30).map(t => ({role: t.role, content: String(t.content).slice(0, 4000)}))})); } catch(e){} }
@@ -3761,7 +3773,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
     CHAT.forEach(t => bubble(t.role === 'user' ? 'me' : 'bot', t.role === 'user' ? String(t.content).replace(/\n\nAttached by the user[\s\S]*$/, '').replace(/\n\n\(The task checklist[\s\S]*$/, '') : t.content));
     return true;
   }
-  const SECTIONS = {inbox:'#inbox', tasks:'#tasks', minutes:'#minutes', liquidation:'#liquidation', generate:'#generate', events:'#events', contacts:'#contacts', bank:'#bank', templates:'#templates', security:'#security'};
+  const SECTIONS = {inbox:'#inbox', tasks:'#tasks', minutes:'#minutes', liquidation:'#liquidation', generate:'#generate', events:'#events', contacts:'#contacts', accountant:'#accountant', bank:'#bank', templates:'#templates', security:'#security'};
   function contextText(){ return ''; }
   // ---- Change history with undo for everything the chat changes ----
   let histDb = null, HIST = [];
@@ -3830,7 +3842,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
       let off = {}; try { off = {w: localStorage.getItem('hudWeeklyOff') === '1', n: localStorage.getItem('hudNudgeOff') === '1'}; } catch(e){}
       if (day === 'Fri' && ago > 3 && !off.w){ const bb = bubble('bot', 'It’s Friday. Here’s your weekly report for %%BOSS%%, ready to check and send.'); weeklyCard(bb); }
       const W = off.n ? [] : (window.__waiting || []).slice(0, 4);
-      if (W.length){ const bb = bubble('bot', W.length + ' email' + (W.length > 1 ? 's are' : ' is') + ' still waiting for a reply: ' + W.map(x => x.to.split('@')[0] + ' (' + x.subject.slice(0, 40) + ')').join('; ') + '.');
+      if (W.length){ const bb = bubble('bot', W.length + ' email' + (W.length > 1 ? 's are' : ' is') + ' still waiting for a reply:\n' + W.map(x => { let c = null; try { c = contactList().find(z => z.e && z.e.toLowerCase() === x.to.toLowerCase()); } catch(e){} return '• ' + ((c && c.n) || x.to) + ': ' + x.subject.replace(/^Re: /i, ''); }).join('\n'));
         actBtn(bb, '▸ Draft follow-ups', () => chatSend('Draft short, polite follow-up emails for the emails still waiting for a reply: ' + W.map(x => x.subject + ' to ' + x.to).join('; ')));
         actBtn(bb, '▸ Not now', () => bb.remove()); }
     }, 2500);
@@ -3956,7 +3968,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
         acts.push({label: 'Show my tasks', say: 'Show my tasks'}); acts = acts.slice(0, 4);
     return acts; }
   // Send button: its label backspaces away and the button fades out before the loading screen comes in
-  async function typeAway(go){ const t0 = go.textContent; go.style.minWidth = go.offsetWidth + 'px'; for (let n = t0.length; n >= 0; n--){ go.textContent = t0.slice(0, n) + (n ? '▌' : ''); await new Promise(r => setTimeout(r, 38)); }
+  async function typeAway(go){ const t0 = go.textContent; go.style.minWidth = go.offsetWidth + 'px'; for (let n = t0.length; n >= 0; n--){ go.textContent = t0.slice(0, n) + (n ? '|' : ''); await new Promise(r => setTimeout(r, 38)); }
     go.classList.add('goaway'); await new Promise(r => setTimeout(r, 320)); go.hidden = true; }
   function typeBack(go, label){ go.hidden = false; go.classList.remove('goaway'); go.style.minWidth = ''; go.textContent = label; }
   const PHONE = () => document.body.classList.contains('phonechat');
@@ -4056,7 +4068,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
     T.push({name: 'send_email', 
       inputSchema: {type: 'object', properties: {to: {type: 'array', items: {type: 'string'}}, cc: {type: 'array', items: {type: 'string'}}, subject: {type: 'string'}, body: {type: 'string'}, thread_id: {type: 'string'}, attach_files: {type: 'boolean'}, file_names: {type: 'array', items: {type: 'string'}}}, required: ['to', 'body']},
       execute: async inp => { const to = (inp.to || []).map(x => String(x).trim()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)), cc = (inp.cc || []).filter(x => /@/.test(x)); if (!to.length) throw new Error('Need a real email address in "to"');
-        let body = String(inp.body || '').trim(); if (!body) throw new Error('Need the body'); if (!/%%SHORT%%/i.test(body.slice(-260))) body += SIGNP();
+        let body = String(inp.body || '').trim(); if (!body) throw new Error('Need the body'); if (!/%%SHORT%%/i.test(body.slice(-260)) && !new RegExp('\\n\\s*' + window.DEMO_COMPANY.USER_FULL + '\\s*$').test(body)) body += SIGNP(); body = window.SIMPLE.sign(body);
         const tid = String(inp.thread_id || '').trim(); let subject = String(inp.subject || '').trim(), mid = '';
         let inThread = []; if (tid){ try { const th = await gm('get_thread', {threadId: tid, messageFormat: 'FULL_CONTENT'}); inThread = (th.messages || []).flatMap(m => [m.sender].concat(m.toRecipients || [], m.ccRecipients || [])); const lm = last(th); mid = lm.id; if (!subject) subject = 'Re: ' + String(lm.subject || '').replace(/^re:\s*/i, ''); } catch(e){} }
         if (!mid && !subject) throw new Error('Need a subject');
@@ -4481,7 +4493,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
   }
   const TECH = {calls: 0, errs: 0, tools: 0, last: ''};
   function paintTech(){ const bar = $('techBar'); if (!bar) return; const g = window.__replyReady ? 'OK' : '…';
-    bar.textContent = (window.DEMO_LIVE_STATE === 'live' ? 'CLAUDE LIVE' : 'SCRIPTED ASSISTANT') + ' · TOOLS ' + (TECH.tools || '–') + ' · CALLS ' + TECH.calls + (TECH.errs ? ' · ERR ' + TECH.errs : '') + ' · CTX ' + CHAT.length + ' msgs · MAIL ' + g + (TECH.last ? ' · LAST ' + TECH.last : '') + ' · /help for commands'; }
+    bar.textContent = window.DEMO_LIVE_STATE === 'live' ? 'Claude writes live. Check names and amounts before you send.' : 'Scripted answers. Check names and amounts before you send.'; }
   setInterval(() => { if (!document.hidden) paintTech(); }, 4000);
   // slash commands (both layouts)
   const SLASH = {'/drafts': 'Show my drafts', '/held': 'Show the held emails', '/settings': 'Show my settings', '/letter': 'Make a letter to ', '/soa': 'Make an SOA for ', '/liq': 'Make an expense report for ', '/gas': 'Make a fuel advance request for %%CUR%%', '/att': 'Make the attendance sheet for today’s %%SHORT%% Team Meeting', '/tasks': 'Show my tasks', '/weekly': 'Draft my weekly report to %%BOSS%%', '/monthly': 'Make the monthly summary', '/pay': 'Who still owes %%SHORT%% money?', '/replies': 'What needs my reply today?', '/minutes': 'Make the minutes of the meeting. Notes: ', '/contact': 'Add a contact', '/security': 'Give me a security report', '/pin': 'Set up my PIN lock', '/invoice': 'Log a service invoice for '};
@@ -4511,6 +4523,16 @@ async function archivePdf(doc, filename, subject, note, msgEl){
     AWAIT_IMG = images.slice();
     sfx('ok');
   }
+  const nameOf = s => { const e = (String(s || '').match(/[^\s<>]+@[^\s<>]+/) || [''])[0].toLowerCase(); let c = null; try { c = contactList().find(z => z.e && z.e.toLowerCase() === e); } catch(x){} return (c && c.n) || String(s || '').replace(/<.*/, '').trim() || e; };
+  // emails to answer, three at a time, most urgent first
+  function replyCards(from){
+    const L = window.__replyTop.list, bb = bubble('bot', from ? '' : L.length ? L.length + (L.length === 1 ? ' email needs' : ' emails need') + ' an answer. The most urgent ' + (L.length === 1 ? 'is' : 'are') + ' first.' : 'No emails need an answer. You are all caught up.');
+    L.slice(from, from + 3).forEach(th => { const m = last(th), who = nameOf(m.sender), subj = String(m.subject || '').replace(/^Re: /i, ''), c = el('div', 'rcard'), g = el('p', 'rc-g'); gistFill(g, gistGet(th, m) || (m.snippet || '').slice(0, 120));
+      const acts = el('div', 'cacts'), rd = el('a', 'rc-read', 'Read it'); rd.href = mailUrl(th.id); acts.append(btn('Answer', () => { if (!busy) chatSend('Draft a reply to ' + who + ' about ' + subj); }, 'small nextact'), rd);
+      c.append(el('b', 'rc-w', who), el('div', 'rc-s', subj), g, acts); bb.append(c); });
+    if (L.length > from + 3){ const mo = btn('Show ' + Math.min(3, L.length - from - 3) + ' more', () => { mo.remove(); replyCards(from + 3); }, 'small'); bb.append(mo); }
+    if (!from) setTimeout(() => { out.scrollTop = Math.max(0, ((bb.previousElementSibling || bb).offsetTop) - 16); }, 30);
+  }
   async function chatSend(q){
     q = String(q || '').trim(); if (!q && !PENDING.length) return;
     if (q === '/help' || q === '/?'){ bubble('me', q); bubble('bot', 'Commands: ' + Object.keys(SLASH).map(k => k + ' → ' + SLASH[k].trim()).join(' · ') + '. Type a command and press Enter; the ones ending in "for" or "to" wait for you to finish the sentence.'); return; }
@@ -4519,6 +4541,11 @@ async function archivePdf(doc, filename, subject, note, msgEl){
     if (busy && chatCtl){ chatCtl.abort(); }
     flyHome();
     $('chatChips').replaceChildren();
+    // questions the terminal can answer by itself, at once and always the same way
+    const own = !PENDING.length && window.SIMPLE.answer(q, {btn, send: t => { if (!busy) chatSend(t); }, open: h => { window.closeChat(); if (location.hash === h) showPane(); else location.hash = h; }});
+    if (own){ bubble('me', q); let said = own.text; if (own.replies){ replyCards(0); said = 'Emails to answer: ' + window.__replyTop.list.slice(0, 8).map(th => nameOf(last(th).sender) + ' (' + (last(th).subject || '') + ')').join('; '); }
+      else { const bb = bubble('bot', ''); bb.classList.add('wide'); bb.append(own.node); setTimeout(() => { out.scrollTop = Math.max(0, ((bb.previousElementSibling || bb).offsetTop) - 16); }, 30); }
+      CHAT.push({role: 'user', content: q}, {role: 'assistant', content: said}); saveLive(); return; }
     const files = PENDING.slice(); PENDING = []; renderPending(); if (files.length) KEPT = {at: Date.now(), files: files.slice()};
     const meB = bubble('me', q || '(files)'); files.forEach(f => meB.append(el('span', 'cfile', '' + f.name)));
     let fileText = '', images = [];
@@ -4621,7 +4648,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
         CHAT.push({role: 'assistant', content: txt.textContent}); saveLive(); }
       else { txt.classList.remove('wait'); txt.textContent = (err && err.text ? err.text + '\n\n' : '') + (c === 'not_granted' || c === 'sampling_disabled' ? 'The assistant isn’t allowed here. Here are plain search results instead.' : c === 'rate_limited' ? 'Too many requests right now. Try again in a minute.' : 'Something went wrong (' + (c || 'error') + '). Try asking again.'); if (c === 'not_granted' || c === 'sampling_disabled') run(q); sfx('err'); }
       if (CHAT.length && CHAT[CHAT.length - 1].role === 'user') CHAT.pop();
-    } finally { if (my === chatCtl){ busy = false; $('chatSend').textContent = document.body.classList.contains('phonechat') ? '↑' : 'Send'; } out.scrollTop = out.scrollHeight; }
+    } finally { if (my === chatCtl){ busy = false; $('chatSend').textContent = document.body.classList.contains('phonechat') ? 'Ask' : 'Send'; } out.scrollTop = out.scrollHeight; }
   }
   $('chatSend').addEventListener('click', e => { if (busy && chatCtl){ e.preventDefault(); chatCtl.abort(); } });
   $('gsForm').addEventListener('submit', e => { e.preventDefault(); const q = inp.value; inp.value = ''; grow(inp); chatSend(q); });
@@ -4788,7 +4815,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
     const from = $('gdFrom').value;
     const GO = ATT.filter(a => !a.draft); // a draft from the email is used through the reply instructions, and not sent
     try {
-      const r = await sampleFn.json({task: 'letter', ask: val('gdAsk'), from, to: val('gdTo'), date: val('gdDate') || today(), use: $('gdUse').value, look: $('gdCtx').value !== 'no', files: GO.map(a => a.name).concat(LINKS.map(l => l.name || 'file')), replyTo: replyCtx ? replyCtx.threadId : '', base: baseLetter ? baseLetter.subj || '' : '', many: val('gdMany'), fix: fix || '', prev: (again && lastJson) || ''}, Object.assign({signal: my.signal, cache: false}, tools ? {tools} : {}));
+      const r = await sampleFn.json({task: 'letter', ask: val('gdAsk'), from, to: val('gdTo'), date: val('gdDate') || today(), use: $('gdUse').value, look: $('gdCtx').value !== 'no', files: GO.map(a => a.name).concat(LINKS.map(l => l.name || 'file')), replyTo: replyCtx ? replyCtx.threadId : '', base: baseLetter ? baseLetter.subj || '' : '', baseText: baseLetter && baseLetter.f ? [baseLetter.f.gdRcpt, baseLetter.f.gdSubj && baseLetter.f.gdRcpt ? 'Subject: ' + baseLetter.f.gdSubj : '', baseLetter.f.gdSal, baseLetter.f.gdBody, baseLetter.f.gdClose, baseLetter.f.gdSign].filter(Boolean).join('\n\n') : '', many: val('gdMany'), fix: fix || '', prev: (again && lastJson) || ''}, Object.assign({signal: my.signal, cache: false}, tools ? {tools} : {}));
       if (my !== ctl) return;
       showFound(r && r.from_emails, keep);
       if (r && r.need_more){
@@ -5060,8 +5087,8 @@ async function archivePdf(doc, filename, subject, note, msgEl){
       box.append(yes, none);
     }
     const cur = sigs.find(z => z.id === sigSel); $('gdSigNow').textContent = cur ? '· using ' + cur.name + '’s signature' : '· none on this letter';
-    $('gdSigBtn').textContent = cur ? '✍ E-signature ✓' : '✍ E-signature';
-    if ($('gdSigBtn2')) $('gdSigBtn2').textContent = cur ? '✍ E-signature ✓' : '✍ Add e-signature';
+    $('gdSigBtn').textContent = cur ? 'E-signature ✓' : 'E-signature';
+    if ($('gdSigBtn2')) $('gdSigBtn2').textContent = cur ? 'E-signature ✓' : 'Add e-signature';
   }
   function pickSig(id){ if (window.__gdSigBlock && window.__gdSigBlock(id)){ renderSigs(); return; } if (id === sigSel) return; pushUndo(id ? 'e-signature' : 'removing the e-signature'); sigSel = id; renderSigs(); sfx('click'); if (!$('gdPrev').hidden) keepOk(); else resetPreview(); }
   // rebuild the preview but keep the letter approved (for small changes like the e-signature)
@@ -5434,7 +5461,7 @@ async function archivePdf(doc, filename, subject, note, msgEl){
     setTimeout(() => { ask.scrollIntoView({behavior: 'smooth', block: 'center'});
       if (document.body.classList.contains('noanim') || matchMedia('(prefers-reduced-motion: reduce)').matches) return fin();
       let k = 0; try { sfx('key'); } catch(e){}
-      const iv = setInterval(() => { if (window.__gdTplRun !== my){ clearInterval(iv); return; } k = Math.min(REQ.length, k + 3); ask.value = REQ.slice(0, k) + (k < REQ.length ? '█' : ''); grow(ask); if (k >= REQ.length){ clearInterval(iv); fin(); } }, 30);
+      const iv = setInterval(() => { if (window.__gdTplRun !== my){ clearInterval(iv); return; } k = Math.min(REQ.length, k + 3); ask.value = REQ.slice(0, k) + (k < REQ.length ? '|' : ''); grow(ask); if (k >= REQ.length){ clearInterval(iv); fin(); } }, 30);
     }, 450);
     // a picture has no text to copy, so its wording is read from the picture in the background for the model letter
     if (!text && sampleFn && o.blob && /^image\//.test(o.blob.type || o.mime || '')) (async () => {
@@ -5824,13 +5851,14 @@ window.LETTER = {
 
 // ===== Phone: section bar, section picker and short descriptions =====
 (function(){
-  const LIST = [['#inbox','Inbox','Emails that need your reply'],['#mail','Mail','Read and search your email'],['#tasks','Tasks','Your to-do list this week'],['#create','Create','Letter, minutes, attendance or expenses'],['#events','Events','Files for each event'],['#contacts','Contacts','People and their emails'],['#bank','Company','Permits, tax papers, payments'],['#security','Security','Hacking, scams and bank details check'],['#templates','Templates','Your go-to documents'],['#settings','Settings','Your details, sound, PIN, numbering, backup']];
+  const LIST = [['#inbox','Inbox','Emails that need your reply'],['#mail','Mail','Read and search your email'],['#tasks','Tasks','Your to-do list this week'],['#create','Create','Letter, minutes, attendance or expenses'],['#events','Events','Files for each event'],['#contacts','Contacts','People and their emails'],['#accountant','Accountant','Bills to check and approve'],['#bank','Company','Permits, tax papers, payments'],['#security','Security','Hacking, scams and bank details check'],['#templates','Templates','Your go-to documents'],['#settings','Settings','Your details, sound, PIN, numbering, backup']];
   const sheet = $('msheet'), list = $('msList');
   let fromChat = false;
-  const ITEMS = [['#chat', 'Chat', 'Ask or tell the terminal anything']].concat(LIST);
+  const ITEMS = LIST.concat([['#full', 'Full view', 'Every section on one screen, for daily office use']]);
   const ICONS = {};
   function open(h){ try { sfx('tab'); } catch(e){} sheet.hidden = true;
     if (h === '#chat'){ window.openChatBox(); return; }
+    if (h === '#full'){ document.getElementById('modeBtn').click(); return; }
     window.closeChat(); if (location.hash === h) showPane(); else location.hash = h; }
   function draw(){
     list.replaceChildren();
@@ -5911,13 +5939,11 @@ window.LETTER = {
   Object.keys(KEY).forEach(id => $(id).addEventListener('input', () => { clearTimeout(pt); pt = setTimeout(() => { const p = Object.assign({}, P()); Object.keys(KEY).forEach(i => p[KEY[i]] = $(i).value.trim()); HUDX.set('profile', p); $('stSaved').textContent = 'Saved'; if ($('lqName') && !$('lqName').dataset.touched){ $('lqName').value = (p.name || DEF.stName).toUpperCase(); $('lqPos').value = (p.position || DEF.stPos).toUpperCase(); } }, 600); }));
   // toggles
   const TG = [
-    ['Easy layout on this computer', 'Chat-first and simpler, like the phone. Off = the technical layout', () => LS('hudEasyPC') === '1', on => { LS('hudEasyPC', on ? '1' : null); dispatchEvent(new Event('hud-easy')); if (!on && location.hash !== '#settings') location.hash = '#settings'; }],
+    ['Simple view', 'One box to ask in, and what matters today. Off = the full view with every section', () => LS('hudEasyPC') !== '0', on => { LS('hudEasyPC', on ? '1' : '0'); dispatchEvent(new Event('hud-easy')); if (!on && location.hash !== '#settings') location.hash = '#settings'; }],
     ['Sound', 'Clicks and beeps when you tap', () => $('sndBtn').getAttribute('aria-pressed') !== 'false', () => $('sndBtn').click()],
     ['Privacy mode', 'Blur bank details, emails and contacts when showing the screen to someone', () => $('privBtn').getAttribute('aria-pressed') === 'true', () => $('privBtn').click()],
-    ['Animations', 'Sliding, glowing and spinning effects', () => LS('hudNoAnim') !== '1', on => { LS('hudNoAnim', on ? null : '1'); document.body.classList.toggle('noanim', !on); }],
-    ['Cursor trail', 'Green afterimages that follow the mouse', () => LS('hudNoTrail') !== '1', on => LS('hudNoTrail', on ? null : '1')],
-    ['Screen effects', 'Retro scanlines and dark screen edges', () => LS('hudNoCrt') !== '1', on => { LS('hudNoCrt', on ? null : '1'); document.body.classList.toggle('nocrt', !on); }],
-    ['Intro screen', 'Boot sequence each time the terminal opens', () => LS('hudNoIntro') !== '1', on => LS('hudNoIntro', on ? null : '1')]
+    ['Animations', 'Sliding pages and moving parts', () => LS('hudNoAnim') !== '1', on => { LS('hudNoAnim', on ? null : '1'); document.body.classList.toggle('noanim', !on); }],
+    ['Intro screen', 'Start screen each time the full view opens', () => LS('hudNoIntro') !== '1', on => LS('hudNoIntro', on ? null : '1')]
   ];
   const RP = [
     ['Friday weekly report', 'Show the draft for %%BOSS%% in the chat on Fridays', () => LS('hudWeeklyOff') !== '1', on => LS('hudWeeklyOff', on ? null : '1')],
@@ -5972,33 +5998,34 @@ window.LETTER = {
 // ===== Intro boot sequence on open =====
 (function(){
   const box = document.getElementById('intro'); if (!box) return;
+  if (window.EASY()){ box.remove(); return; } // the simple view opens straight on its home screen
   try { if (localStorage.getItem('hudNoIntro') === '1'){ box.remove(); return; } } catch(e){}
   const g = document.getElementById('iGreet'), w = document.getElementById('iWel'), ln = document.getElementById('iLang');
   const btn = document.getElementById('iEnter'), skip = document.getElementById('iSkip'), bt = document.getElementById('iBoot');
-  const head = 'WORK TERMINAL';
+  const head = 'Work Terminal';
   g.classList.add('bootH'); w.classList.add('blines'); if (ln) ln.textContent = ''; if (bt) bt.textContent = '';
   // Each line says OK only when that part has really loaded
   const STEPS = [
-    ['Loading inbox', () => !!window.__replyReady],
-    ['Loading tasks', () => !!(window.TASKS && window.TASKS.ready())],
-    ['Loading company documents', () => !!HUDX.loaded],
-    ['Loading contacts', () => !!HUDX.loaded],
-    ['Running systems check', () => true]
+    ['Inbox', () => !!window.__replyReady],
+    ['Tasks', () => !!(window.TASKS && window.TASKS.ready())],
+    ['Company documents', () => !!HUDX.loaded],
+    ['Contacts', () => !!HUDX.loaded],
+    ['Security checks', () => true]
   ];
   const PAD = Math.max(...STEPS.map(x => x[0].length)) + 4;
-  const lineText = name => (name + '… ').padEnd(PAD, '.') + ' ';
+  const lineText = name => name;
   let done = false, closed = false; const timers = [], rows = [];
   const later = ms => new Promise(r => timers.push(setTimeout(r, ms)));
   function row(){ const d = document.createElement('div'); d.className = 'bl'; w.append(d); return d; }
-  function mark(d, ok){ const sp = document.createElement('span'); sp.className = ok ? 'ok' : 'wait'; sp.textContent = ok ? 'OK' : 'STANDBY'; d.append(sp); }
+  function mark(d, ok){ const sp = document.createElement('span'); sp.className = ok ? 'ok' : 'wait'; sp.textContent = ok ? 'Ready' : 'Waiting'; d.append(sp); }
   // Lines still waiting turn OK later if their data arrives while the screen is up
-  const iv = setInterval(() => { if (closed) return clearInterval(iv); rows.forEach(r => { if (r.wait && r.test()){ r.wait = false; const sp = r.el.querySelector('.wait'); if (sp){ sp.className = 'ok'; sp.textContent = 'OK'; } } }); }, 500);
+  const iv = setInterval(() => { if (closed) return clearInterval(iv); rows.forEach(r => { if (r.wait && r.test()){ r.wait = false; const sp = r.el.querySelector('.wait'); if (sp){ sp.className = 'ok'; sp.textContent = 'Ready'; } } }); }, 500);
   const showAll = () => {
     g.classList.remove('cur'); g.textContent = head;
     STEPS.forEach(([name, test], i) => { let r = rows[i]; if (!r){ r = {el: row(), test}; rows[i] = r; } if (!r.el.querySelector('span')){ r.el.textContent = lineText(name); const ok = test(); r.wait = !ok; mark(r.el, ok); } });
-    if (!w.querySelector('.ready')){ const d = row(); d.classList.add('ready'); d.textContent = '> READY.'; }
+    if (!w.querySelector('.ready')){ const d = row(); d.classList.add('ready'); d.textContent = 'All set.'; }
   };
-  const finish = () => { if (done) return; done = true; timers.forEach(clearTimeout); showAll(); if (btn){ btn.hidden = false; requestAnimationFrame(() => btn.classList.add('on')); try { btn.focus({preventScroll: true}); } catch(e){} } if (skip) skip.textContent = 'Press Enter to continue'; box.style.cursor = 'default'; };
+  const finish = () => { if (done) return; done = true; timers.forEach(clearTimeout); showAll(); if (btn){ btn.hidden = false; requestAnimationFrame(() => btn.classList.add('on')); try { btn.focus({preventScroll: true}); } catch(e){} } if (skip) skip.textContent = 'Press Enter to open'; box.style.cursor = 'default'; };
   // Enter: the emblem flies from the boot screen to wherever it lives next
   function flyLogo(){ try { const L = window.LOGOFLY; L.between(box.querySelector('.ilogo'), L.home(), () => { try { sfx('check'); } catch(e){} }); } catch(e){} }
   const close = () => { if (closed) return; closed = true; finish(); if (window.PINLOCK && window.PINLOCK.on() && !document.querySelector('.pinov')){ box.classList.add('topin'); try { sfx('tab'); } catch(e){} document.removeEventListener('keydown', onKey); window.PINLOCK.lock({intro: box}); return; } flyLogo(); box.classList.add('out'); try { sfx('tab'); } catch(e){} setTimeout(() => box.remove(), 650); document.removeEventListener('keydown', onKey); };
@@ -6508,6 +6535,7 @@ window.LETTER = {
 
 // ===== Retro pixel cursor: blocky trail snapped to a grid, square click burst (mouse only) =====
 (function(){
+  return;   // removed with the retro look
   if (!window.matchMedia || !matchMedia('(pointer:fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const G = 6; let lx = -1, ly = -1, last = 0, n = 0;
   document.addEventListener('pointermove', e => {
@@ -6546,7 +6574,7 @@ window.LETTER = {
     w.replaceChildren(); ul.replaceChildren(); w.hidden = ul.hidden = h.hidden = !R.length;
     if (!R.length) return;
     const goCo = () => { if (typeof reader !== 'undefined' && !reader.hidden) closeReader(); location.hash = '#bank'; showPane(); const t = $('company-docs'); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); };
-    w.append(el('b', '', '⚠ RENEWAL REMINDER: '), el('span', '', R.map(x => x.name.replace(/ \(.*\)$/, '') + ' – ' + (x.days < 0 ? 'expired ' + fmtExp(x.exp) : x.days === 0 ? 'expires today' : 'expires ' + fmtExp(x.exp) + ' (' + x.days + ' day' + (x.days === 1 ? '' : 's') + ')')).join(' · ')), btn('Open Company documents', goCo, 'small'));
+    w.append(el('b', '', 'Renewal due: '), el('span', '', R.map(x => x.name.replace(/ \(.*\)$/, '') + ' – ' + (x.days < 0 ? 'expired ' + fmtExp(x.exp) : x.days === 0 ? 'expires today' : 'expires ' + fmtExp(x.exp) + ' (' + x.days + ' day' + (x.days === 1 ? '' : 's') + ')')).join(' · ')), btn('Open Company documents', goCo, 'small'));
     R.forEach(x => { const li = el('li'); const a = el('a', '', x.name.replace(/ \(.*\)$/, '') + ' – ' + (x.days < 0 ? 'expired' : x.days + 'd left')); a.href = '#bank'; a.addEventListener('click', e => { e.preventDefault(); goCo(); }); li.append(a); ul.append(li); });
   }
   window.COMPANY_RENEWALS = () => renewals();
@@ -6634,7 +6662,7 @@ window.LETTER = {
     ].slice(0, lim.tools.maxCount || 4);
     try { await sampleFn({task: 'companydocs'}, {signal: ctl.signal, tools: T}); msg.textContent = found ? 'Found ' + found + ' more document(s).' : 'No more documents found. Add the rest with the Add buttons.'; sfx(found ? 'ok' : 'err'); }
     catch(err){ const c = err && err.code; msg.textContent = c === 'cancelled' ? 'Stopped. Found ' + found + '.' : c === 'rate_limited' ? 'Too many requests right now. Try again later.' : 'Something went wrong (' + (c || 'error') + ').'; }
-    finally { b.removeEventListener('click', stopper); b.textContent = '✦ Find missing documents with the assistant'; }
+    finally { b.removeEventListener('click', stopper); b.textContent = 'Find missing documents with the assistant'; }
   });
   DEMO.use('db').then(d => { if (!d) return; ref = d.doc('company/docs'); ref.onSnapshot(s => { saved = s.exists && s.data().items && typeof s.data().items === 'object' ? JSON.parse(JSON.stringify(s.data().items)) : {}; render(); }, () => {}); });
   // Edits from the chat: set status, note, link; add or remove extra documents
@@ -7161,7 +7189,7 @@ async function renderFileView(v){
   // make room on the screen so the window never covers the work (less room when minimised)
   function fit(){
     const sc = $$('screen'); if (!sc) return;
-    if (w.hidden || w.classList.contains('min') || !document.body.classList.contains('fixdock')){ sc.style.paddingRight = ''; return; }
+    if (w.hidden || w.classList.contains('away') || w.classList.contains('min') || !document.body.classList.contains('fixdock')){ sc.style.paddingRight = ''; return; }
     sc.style.paddingRight = '';
     const r = sc.getBoundingClientRect(), ww = w.getBoundingClientRect();
     const over = r.right - ww.left; if (over <= 0) return;
@@ -7294,6 +7322,8 @@ async function renderFileView(v){
   w.querySelector('.fdt b').title = 'Go to this section';
   w.querySelector('.fdhead').addEventListener('click', e => { if (e.target.closest('.fdx')) return; if (e.target.closest('.fdt b') && wk && kind() !== wk){ location.hash = '#' + wk; return; } w.classList.toggle('min'); });
   w.querySelector('.fdx').addEventListener('click', e => { e.stopPropagation(); clearTimeout(closeT); w.hidden = true; });
+  // leaving the section folds the helper box away; coming back opens it again
+  window.addEventListener('hashchange', () => setTimeout(() => { if (w.hidden || !wk) return; w.classList.toggle('away', kind() !== wk); }, 60));
   // while an email is being written, the footer button sends it
   const rdrF = $$('reader');
   const compF = () => rdrF && !rdrF.hidden ? [...rdrF.querySelectorAll('.composer')].find(f => f.dataset.done !== '1' && f.isConnected) : null;
@@ -7616,8 +7646,8 @@ async function renderFileView(v){
       else if (k === '0'){ if (flat){ setZ(pages, 1); pages.scrollTop = 0; } else zFit.onclick(); }
       else if (!/^[1-9]$/.test(k)) hit = false;
       if (hit){ e.preventDefault(); e.stopPropagation(); } }, true);
-    function setMode(m){ tv.dataset.mode = m; m3.classList.toggle('on', m === '3d'); mf.classList.toggle('on', m === 'flat'); try { localStorage.setItem('hudPrevMode', m); } catch(e){} if (m === '3d') setTimeout(size, 0); }
-    fs._open = list => { S.list = list; Object.assign(S, {rx: 0, ry: 0, tx: 0, ty: 0, s: 1, vx: 0, vy: 0}); show(0); paint(); let m = '3d'; try { m = localStorage.getItem('hudPrevMode') || '3d'; } catch(e){} setMode(m); };
+    function setMode(m){ tv.dataset.mode = m; m3.classList.toggle('on', m === '3d'); mf.classList.toggle('on', m === 'flat'); try { localStorage.setItem('hudPageView', m); } catch(e){} if (m === '3d') setTimeout(size, 0); }
+    fs._open = list => { S.list = list; Object.assign(S, {rx: 0, ry: 0, tx: 0, ty: 0, s: 1, vx: 0, vy: 0}); show(0); paint(); let m = 'flat'; try { m = localStorage.getItem('hudPageView') || 'flat'; } catch(e){} setMode(m); };
   }
   function openFS(box, opt){
     if (!fs) build();
@@ -7665,7 +7695,7 @@ async function renderFileView(v){
       f.style.transform = 'translate(' + dx * e + 'px,' + (dy * e + arc) + 'px) scale(' + (1 + (d.width / from.width - 1) * e) + ',' + (1 + (d.height / from.height - 1) * e) + ')';
       const rx = from.rx + (d.rx - from.rx) * e, ry = from.ry + (d.ry - from.ry) * e, g = Math.sin(Math.PI * e);
       fi.style.transform = 'perspective(2400px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
-      fi.style.boxShadow = '0 0 0 1px rgba(61,255,127,' + (.55 * g).toFixed(3) + '),0 0 ' + Math.round(22 * g) + 'px rgba(61,255,127,' + (.55 * g).toFixed(3) + '),0 ' + Math.round(2 + 12 * g) + 'px ' + Math.round(4 + 26 * g) + 'px rgba(0,0,0,' + (.35 + .25 * g).toFixed(2) + ')';
+      fi.style.boxShadow = '0 0 0 1px rgba(20,20,20,' + (.55 * g).toFixed(3) + '),0 0 0 0 transparent,0 ' + Math.round(2 + 12 * g) + 'px ' + Math.round(4 + 26 * g) + 'px rgba(0,0,0,' + (.35 + .25 * g).toFixed(2) + ')';
       if (t < 1) requestAnimationFrame(step); else end(); };
     requestAnimationFrame(step); setTimeout(end, D + 400); // timer too: frames can stall in background tabs
   }
@@ -7699,10 +7729,10 @@ async function renderFileView(v){
 (function(){
   const fix = document.createElement('button'); fix.type = 'button'; fix.className = 'modefix'; fix.textContent = 'Technical mode'; fix.title = 'Switch to the technical layout'; document.body.append(fix);
   const fade = document.createElement('div'); fade.className = 'modefade'; document.body.append(fade);
-  const get = () => { try { return localStorage.getItem('hudEasyPC') === '1'; } catch(e){ return false; } };
+  const get = () => { try { return localStorage.getItem('hudEasyPC') !== '0'; } catch(e){ return false; } };
   function sw(){
     const to = !get();
-    const go = () => { try { to ? localStorage.setItem('hudEasyPC', '1') : localStorage.removeItem('hudEasyPC'); } catch(e){} dispatchEvent(new Event('hud-easy')); try { if (typeof sfx === 'function') sfx('tab'); } catch(e){} setTimeout(() => fade.classList.remove('on'), 60); };
+    const go = () => { try { localStorage.setItem('hudEasyPC', to ? '1' : '0'); } catch(e){} dispatchEvent(new Event('hud-easy')); try { if (typeof sfx === 'function') sfx('tab'); } catch(e){} setTimeout(() => fade.classList.remove('on'), 60); };
     if (document.body.classList.contains('noanim')) return go();
     fade.classList.add('on'); setTimeout(go, 260);
   }
@@ -8096,7 +8126,7 @@ async function renderFileView(v){
       const scam = await threads('in:inbox -from:me newer_than:14d ("bank details" OR "new account" OR "change of account" OR "changed our bank" OR "updated bank" OR "new bank" OR "account has been changed" OR "remit to" OR "wire transfer" OR "urgent payment" OR "settle immediately" OR "verify your account" OR "confirm your password" OR "account suspended" OR "banking details" OR "banking information" OR "bank information" OR "beneficiary" OR "account details" OR "payment instructions" OR "new remittance" OR "change our account" OR "changed our account")', 15);
       if (scam){
         const items = scam.filter(t => !isMe(emailOf(last(t).sender))).map(t => { const m = last(t), e = emailOf(m.sender), d = domOf(e); const look = !known.has(e) && [...kdom].some(k => k !== d && lev(k, d) <= 2); return {t: (nameOf(m.sender) && nameOf(m.sender).toLowerCase() !== e ? nameOf(m.sender) + ' <' + e + '>' : e) + ' · ' + (m.subject || '') + ' · ' + fmt(mtime(m, t)), th: t.id, risk: look ? 'act' : known.has(e) ? 'watch' : 'watch', why: look ? 'look-alike address' : known.has(e) ? 'known contact, but confirm any bank change by phone' : 'not in your contacts'}; });
-        add('scam', 'Payment and bank-change emails received', items.some(i => i.risk === 'act') ? 'act' : items.length ? 'watch' : 'ok', items.length ? items.length + ' email' + (items.length > 1 ? 's' : '') + ' in the last 2 weeks talk about bank details, new accounts or urgent payments. None is proof of a scam, but never pay or change bank details from an email: confirm by phone on a number you already have.' : 'No emails in the last 2 weeks asking to change bank details or pay urgently.', items.map(i => ({t: i.t + ' (' + i.why + ')', th: i.th, risk: i.risk})));
+        add('scam', 'Payment and bank-change emails received', items.some(i => i.risk === 'act') ? 'act' : items.length ? 'watch' : 'ok', items.length ? items.length + ' email' + (items.length > 1 ? 's' : '') + ' in the last 2 weeks talk about bank details, new accounts or urgent payments. None is proof of a scam, but never pay or change bank details from an email: confirm by phone on a number you already have.' : 'Nothing left in the inbox asks to change bank details or pay urgently. Anything suspicious was already moved to the held emails.', items.map(i => ({t: i.t + ' (' + i.why + ')', th: i.th, risk: i.risk})));
       }
       const inb = await threads('in:inbox newer_than:14d', 50, 'THREAD_VIEW_METADATA_ONLY');
       if (inb){
@@ -8105,7 +8135,7 @@ async function renderFileView(v){
           const near = [...kdom].find(k => k !== d && lev(k, d) <= 2 && d.length > 4);
           const imp = names[nm] && names[nm] !== e;
           if (near) sus.push({t: '<' + e + '> looks like ' + near, th: t.id}); else if (imp) sus.push({t: nameOf(m.sender) + ' is writing from <' + e + '>, not their usual <' + names[nm] + '>', th: t.id}); });
-        add('look', 'Look-alike or impersonating senders', sus.length ? 'act' : 'ok', sus.length ? 'Some emails come from addresses that imitate people or companies you deal with. Don’t reply, pay or open attachments from these until you confirm by phone.' : 'No look-alike addresses or people writing from unusual addresses in the last 2 weeks.', sus);
+        add('look', 'Look-alike or impersonating senders', sus.length ? 'act' : 'ok', sus.length ? 'Some emails come from addresses that imitate people or companies you deal with. Don’t reply, pay or open attachments from these until you confirm by phone.' : 'No look-alike addresses in the inbox. Any that came in are with the held emails.', sus);
       }
       try {
         const cands = [];
@@ -8358,8 +8388,8 @@ async function renderFileView(v){
     const paint = () => { const t = mk('div'); draw(t); if (t.innerHTML === box._html) return; const oldHead = (box.querySelector('.sechead') || {}).textContent || ''; box._html = t.innerHTML; box.replaceChildren(...t.childNodes);
       // everything marked "This was me": the verdict backspaces and types the all-clear
       const h = box.querySelector('.sechead'); if (box._shown && h && h.textContent === CLEAR && oldHead && oldHead !== CLEAR && !box._retyped){ box._retyped = 1; let cur = oldHead;
-        const back = () => { if (!h.isConnected) return; if (cur.length){ cur = cur.slice(0, -2); h.textContent = cur + '▌'; return setTimeout(back, 22); } typ(0); };
-        const typ = n => { if (!h.isConnected) return; h.textContent = CLEAR.slice(0, n) + (n < CLEAR.length ? '▌' : ''); if (n < CLEAR.length) setTimeout(() => typ(n + 1), 30); else box._html = box.innerHTML; };
+        const back = () => { if (!h.isConnected) return; if (cur.length){ cur = cur.slice(0, -2); h.textContent = cur + '|'; return setTimeout(back, 22); } typ(0); };
+        const typ = n => { if (!h.isConnected) return; h.textContent = CLEAR.slice(0, n) + (n < CLEAR.length ? '|' : ''); if (n < CLEAR.length) setTimeout(() => typ(n + 1), 30); else box._html = box.innerHTML; };
         h.textContent = oldHead; h.classList.remove('ok'); setTimeout(() => { h.classList.add('ok'); back(); }, 350); } };
     paint(); CARDS.push({box, paint}); return box;
   }

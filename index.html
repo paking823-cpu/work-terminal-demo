@@ -12,17 +12,17 @@
 <div id="intro" role="status" aria-live="polite">
   <div class="inbox">
     <img class="ilogo spinlogo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="%%SHORT%%" width="120" height="120">
-    <p class="iboot" id="iBoot">WORK TERMINAL · BOOTING…</p>
+    <p class="iboot" id="iBoot"></p>
     <p class="igreet" id="iGreet"></p>
     <p class="ilang" id="iLang"></p>
     <p class="iwel" id="iWel"></p>
     <div class="ibar"><span id="iBar"></span></div>
-    <button type="button" class="ienter" id="iEnter" hidden>[ ENTER ]</button>
-    <p class="iskip" id="iSkip">Initializing…</p>
+    <button type="button" class="ienter" id="iEnter" hidden>Open</button>
+    <p class="iskip" id="iSkip">Opening…</p>
   </div>
 </div>
 <div class="xmit" id="xmit" hidden role="status" aria-live="assertive">
-  <div class="xbox" id="xBox"><img class="spinlogo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="72" height="72"><p class="xt" id="xT">Transmitting</p><div class="xbar"><span></span></div><p class="xs" id="xS"></p></div>
+  <div class="xbox" id="xBox"><img class="spinlogo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="72" height="72"><p class="xt" id="xT">Sending</p><div class="xbar"><span></span></div><p class="xs" id="xS"></p></div>
 </div>
 <div class="reader" id="reader" hidden role="dialog" aria-modal="true" aria-labelledby="rTitle">
   <div class="rbar"><button type="button" id="rBack" hidden>&lt; Back</button><span class="rtitle" id="rTitle">Mail</span><button type="button" id="rClose">Close ✕</button></div>
@@ -40,21 +40,21 @@
     <p id="dockFri"></p>
   </div>
 </aside>
-<div class="mbar" id="mbar"><button type="button" id="mbChat" aria-label="Back to chat">‹ Chat</button><span id="mbTitle">Inbox</span><img class="mblogo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="34" height="34"><button type="button" id="mbMenu" aria-label="Sections">☰</button></div>
-<div class="msheet" id="msheet" hidden><div class="msbox" role="dialog" aria-label="Sections"><h3>GO TO</h3><div id="msList"></div></div></div>
+<div class="mbar" id="mbar"><button type="button" id="mbChat" aria-label="Back">‹ Back</button><span id="mbTitle">Inbox</span><img class="mblogo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="34" height="34"><button type="button" id="mbMenu" aria-label="Sections">☰</button></div>
+<div class="msheet" id="msheet" hidden><div class="msbox" role="dialog" aria-label="Sections"><h3>Go to</h3><div id="msList"></div></div></div>
 <div class="band">
   <div class="hudtop">
-  <div class="topline"><a href="https://%%SITE%%" target="_blank" rel="noopener" data-external="1">&gt; %%SHORT_CAPS%%</a><span>%%ORG%% · Demo with sample data</span></div>
+  <div class="topline"><a href="https://%%SITE%%" target="_blank" rel="noopener" data-external="1">%%SHORT%%</a><span>%%ORG%% · Demo with sample data</span></div>
   <header>
     <div class="brand"><span class="pblogo" role="img" aria-label="%%ORG%%"><img class="pbemb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="275" height="275"><img class="pbtxt" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="891" height="275"></span><h1>Work Terminal<small>%%ADDRESS%%</small></h1></div>
     <div class="clock" id="clock">--:--<small id="cdate"></small></div>
-    <div class="status"><span class="dot" id="dot"></span><span id="upd">Connecting to the mailbox…</span><span class="hbtns"><button id="installBtn" type="button" class="primary" hidden>Install app</button><button id="alertsBtn" type="button" hidden>Alerts off</button><button id="sndBtn" type="button" aria-pressed="true" title="Button sounds">Snd on</button><button id="privBtn" type="button" aria-pressed="false" title="Hide bank details, email contents and contact details while showing the terminal to someone">Privacy</button><button id="refresh" type="button">Refresh</button><button id="modeBtn" type="button" class="modesw" title="Switch to the easy layout">Easy mode</button></span></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="upd">Connecting to the mailbox…</span><span class="hbtns"><button id="installBtn" type="button" class="primary" hidden>Install app</button><button id="alertsBtn" type="button" hidden>Alerts off</button><button id="sndBtn" type="button" aria-pressed="false" title="Button sounds">Sound off</button><button id="privBtn" type="button" aria-pressed="false" title="Hide bank details, email contents and contact details while showing the terminal to someone">Privacy</button><button id="refresh" type="button">Refresh</button><button id="modeBtn" type="button" class="modesw" title="One box to ask in, and what matters today">Simple view</button></span></div>
   </header>
-  <form class="topsearch" id="topSearch" role="search"><span class="tsicon" aria-hidden="true">&gt;</span><input type="search" id="tsIn" autocomplete="off" enterkeyhint="search" aria-label="Search everything"><button type="submit" aria-label="Search">Go</button></form>
+  <form class="topsearch" id="topSearch" role="search"><span class="tsicon" aria-hidden="true"></span><input type="search" id="tsIn" autocomplete="off" enterkeyhint="search" aria-label="Search everything"><button type="submit" aria-label="Search">Go</button></form>
   <div id="warn"></div>
   <div id="renewWarn" hidden role="status"></div>
   </div>
-  <button type="button" id="chatFab" aria-label="Open chat">▸ Chat</button>
+  <button type="button" id="chatFab" aria-label="Open chat">Ask</button>
   <div class="gsearch" id="gsearch" hidden role="dialog" aria-modal="true" aria-label="Search the terminal">
     <div class="gsbox">
       <div class="chathead"><button type="button" class="cstat" id="chatStat" aria-label="Status report" hidden></button><span class="chatt" id="chatTitle">Ask the terminal</span><button type="button" id="chatHist" class="small">History</button><button type="button" id="chatNew" class="small">New chat</button><button type="button" id="gsClose" aria-label="Close">✕</button></div>
@@ -69,7 +69,7 @@
     </div>
   </div>
   <button type="button" id="railBtn" aria-controls="sideTabs"></button>
-  <nav class="tabs" id="sideTabs" aria-label="Sections"><span class="railhead">Select</span><a href="#inbox">Inbox</a><a href="#mail" id="mailTab">Mail</a><a href="#tasks">Tasks</a><a href="#create">Create</a><a href="#events">Events</a><a href="#contacts">Contacts</a><a href="#bank">Company</a><a href="#security">Security</a><a href="#templates">Templates</a><a href="#settings">Settings</a></nav>
+  <nav class="tabs" id="sideTabs" aria-label="Sections"><span class="railhead">Select</span><a href="#inbox">Inbox</a><a href="#mail" id="mailTab">Mail</a><a href="#tasks">Tasks</a><a href="#create">Create</a><a href="#events">Events</a><a href="#contacts">Contacts</a><a href="#accountant">Accountant</a><a href="#bank">Company</a><a href="#security">Security</a><a href="#templates">Templates</a><a href="#settings">Settings</a></nav>
   <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
     <div class="box">
       <h2 id="m-title">Check before sending</h2>
@@ -131,7 +131,7 @@
       <button type="submit">Add</button>
     </form>
     <div class="promise" id="promise">
-      <button type="button" class="small" id="promGo">✦ Find promises in my sent emails</button><span class="cnote" id="promMsg"></span>
+      <button type="button" class="small" id="promGo">Find promises in my sent emails</button><span class="cnote" id="promMsg"></span>
       <div id="promList"></div>
     </div>
     <div class="proposal" id="proposal" hidden>
@@ -491,7 +491,7 @@
   </section>
   <section class="panel docu">
     <div class="sendrow" style="border:0;margin:0;padding:0">
-      <button type="button" class="primary" id="gdPrevBtn" disabled hidden>Preview PDF</button><button type="button" id="gdSigBtn">✍ E-signature</button>
+      <button type="button" class="primary" id="gdPrevBtn" disabled hidden>Preview PDF</button><button type="button" id="gdSigBtn">E-signature</button>
       <span class="msg" id="gdMsg">Generate a letter first.</span>
     </div>
     <div class="gdsig" id="gdSig" hidden>
@@ -518,13 +518,13 @@
         <p class="cnote" id="gdPrevDone" hidden>✓ Approved.</p>
         <div id="gdSigAskPH"></div>
         <div class="gdcheck" id="gdCheck" hidden></div>
-        <div id="gdSigAsk" hidden style="margin-top:8px"><b>Add the signatory’s e-signature to this letter?</b><div class="pbtns"><button type="button" class="primary small" id="gdSigAskYes">✍ Yes, add it</button><button type="button" class="small" id="gdSigAskNo">No, I’ll sign it by hand</button></div></div>
+        <div id="gdSigAsk" hidden style="margin-top:8px"><b>Add the signatory’s e-signature to this letter?</b><div class="pbtns"><button type="button" class="primary small" id="gdSigAskYes">Yes, add it</button><button type="button" class="small" id="gdSigAskNo">No, I’ll sign it by hand</button></div></div>
       </div>
     </div>
       <div class="gdfinal" id="gdFinal" hidden>
       <p class="cnote gdrefnow" id="gdRefNow" hidden></p>
       <div class="gdcard gdappr" id="gdApprCard" hidden><p class="plabel">%%BOSS%%’s approval</p><p class="cnote" id="gdApprNote">%%BOSS%% signs this letter. Send it for approval first; the e-signature can only be added once it is approved.</p><div class="pbtns" id="gdApprBtns"><button type="button" class="primary" id="gdApprSend">Send to %%BOSS%% for approval</button><button type="button" class="small" id="gdApprCheck" hidden>Check for a reply</button><button type="button" class="small" id="gdApprPerson">Approved in person</button></div><div id="gdApprReply"></div></div>
-      <div class="gdcard"><p class="plabel">Save a copy</p><p class="cnote">For printing and signing.</p><label class="gdmerge" id="gdMergeRow" hidden><input type="checkbox" id="gdMerge"> Add the attached PDFs and photos after the letter, as one file</label><div class="pbtns gdsavebtns"><button type="button" class="primary" id="gdPdf" disabled>Save PDF</button><button type="button" id="gdSigBtn2">✍ Add e-signature</button><button type="button" id="gdSignChg">Change signatory</button></div>
+      <div class="gdcard"><p class="plabel">Save a copy</p><p class="cnote">For printing and signing.</p><label class="gdmerge" id="gdMergeRow" hidden><input type="checkbox" id="gdMerge"> Add the attached PDFs and photos after the letter, as one file</label><div class="pbtns gdsavebtns"><button type="button" class="primary" id="gdPdf" disabled>Save PDF</button><button type="button" id="gdSigBtn2">Add e-signature</button><button type="button" id="gdSignChg">Change signatory</button></div>
         <div class="gdsignbox" id="gdSignBox" hidden><p class="plabel">Who signs it?</p><div class="gdchips" id="gdSignChips2"><button type="button" data-v="boss">%%BOSS%%</button><button type="button" data-v="me">Me (%%USER_FIRST%%)</button><button type="button" data-v="other">Someone else</button></div>
           <div id="gdSignOther" hidden><label>Name<input type="text" id="gdSignName" autocomplete="off" placeholder="e.g. Priya Nair"></label><label>Position<input type="text" id="gdSignPos" autocomplete="off" placeholder="e.g. Events Manager"></label><button type="button" class="primary small" id="gdSignApply">Use this signatory</button></div>
           <p class="cnote" id="gdSignMsg"></p></div></div>
@@ -577,22 +577,23 @@
     <button type="button" data-f="spon">Sponsors</button>
     <input type="text" id="cSearch" placeholder="Search name, position, company, email" aria-label="Search contacts" autocomplete="off">
   </div>
-  <div class="cfilters"><button type="button" id="cEnrich" class="small">✦ Fill in positions &amp; companies with the assistant</button><button type="button" id="copyEmails" class="small">Copy emails shown</button><span class="msg cnote" id="copyMsg"></span></div>
+  <div class="cfilters"><button type="button" id="cEnrich" class="small">Fill in positions &amp; companies with the assistant</button><button type="button" id="copyEmails" class="small">Copy emails shown</button><span class="msg cnote" id="copyMsg"></span></div>
   <div id="cgrid"></div>
 
     </div>
+    <div class="pane" data-pane="accountant"></div>
     <div class="pane" data-pane="bank">
   <h2 class="sec" id="bank">Company</h2>
   <section class="panel cdocs" id="company-docs">
     <div class="cdhead"><h3>Company documents</h3><span class="cdsum" id="cdSum"></span></div>
     <p class="sub" style="margin:0">Registration, tax, licenses, insurance and board papers. Tap a document to open it. For anything missing, tap <b>Add</b> to upload the file or paste its file link, or let the assistant look for it in your email and files.</p>
-    <div class="pbtns" style="margin:10px 0 4px"><button type="button" class="primary small" id="cdFind">✦ Find missing documents with the assistant</button><span class="cnote" id="cdMsg"></span></div>
+    <div class="pbtns" style="margin:10px 0 4px"><button type="button" class="primary small" id="cdFind">Find missing documents with the assistant</button><span class="cnote" id="cdMsg"></span></div>
     <div class="cdgrid" id="cdGrid"></div>
   </section>
   <section class="panel cdocs rcv" id="payments">
     <div class="cdhead"><h3>Payments owed to %%SHORT%%</h3><span class="cdsum tot" id="rcvSum"></span></div>
     <p class="sub" style="margin:0">Statements of account and invoices you sent, matched with payments received. Tap a status to change it.</p>
-    <div class="pbtns" style="margin:10px 0 4px"><button type="button" class="primary small" id="rcvFind">✦ Update from email with the assistant</button><button type="button" class="small" id="rcvAddBtn">+ Add manually</button><span class="cnote" id="rcvMsg"></span></div>
+    <div class="pbtns" style="margin:10px 0 4px"><button type="button" class="primary small" id="rcvFind">Update from email with the assistant</button><button type="button" class="small" id="rcvAddBtn">+ Add manually</button><span class="cnote" id="rcvMsg"></span></div>
     <div id="rcvAdd" class="mgrid" hidden></div>
     <div class="rcvwrap"><table class="rcvt"><thead><tr><th>Who</th><th>For</th><th class="amt">Amount</th><th>Billed</th><th>Status</th><th></th></tr></thead><tbody id="rcvBody"></tbody></table></div>
     <p class="cnote" id="rcvStamp"></p>
@@ -694,6 +695,7 @@
 <script src="demo-data/people.js"></script>
 <script src="demo-data/mail.js"></script>
 <script src="demo-data/files.js"></script>
+<script src="demo-data/invoices.js"></script>
 <script src="demo-data/records.js"></script>
 <script src="demo-data/assistant.js"></script>
 <script src="app/vendor/pdf.worker.min.js"></script>
@@ -702,6 +704,10 @@
 <script src="app/demo-assistant.js"></script>
 <script src="app/demo-live-ai.js"></script>
 <script src="app/app.js"></script>
+<script src="demo-data/finance.js"></script>
+<script src="app/finance.js"></script>
+<script src="app/simple.js"></script>
 <script src="app/start.js"></script>
+<script src="app/accountant.js"></script>
 </body>
 </html>

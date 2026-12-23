@@ -4,18 +4,23 @@ A work dashboard you can show to anyone: inbox, tasks, letters, minutes, expense
 
 Everything in it is made up. The company is **Kestrel Bay Logistics, Inc.**, a fictional logistics firm. The person using it is **Alex Rivera**, and the president is **Evelyn Hart**.
 
-![Inbox: new files found, renewal reminder and the priority list](docs/screenshots/inbox.jpg)
+**[Open the demo](https://paking823-cpu.github.io/work-terminal-demo/)** (best on a computer, no account needed, answers are scripted)
 
-| Security check | Create a letter |
+![Home: one box to ask in, and what matters today](docs/screenshots/home.jpg)
+
+| Financial statements | Accountant |
 |---|---|
+| ![Finances: money in and out by month for 2025](docs/screenshots/finance.jpg) | ![Accountant: bills read and checked, waiting for approval](docs/screenshots/accountant.jpg) |
+| **Security check** | **Create a letter** |
 | ![Security: a payment scam email is caught](docs/screenshots/security.jpg) | ![Create: a letter from a short description](docs/screenshots/create.jpg) |
-| **Mail** | **Events** |
-| ![Mail: one-line summaries of each email](docs/screenshots/mail.jpg) | ![Events: files and emails kept together](docs/screenshots/events.jpg) |
 
 ## What it does
 
+- **Simple home:** one box to ask anything, and four plain lines about today. Choose who is using it (Alex, Grace or Evelyn) and the lines change to what that person needs.
+- **Finances in the chat:** ask "show me the financial statements for 2025" and get graphs, profit and loss, balance sheet and cash flow, with a spreadsheet to save.
 - **Inbox:** says what each person wants and by when, and lists what needs a reply first.
 - **Create:** turns a short request into letters, minutes, attendance sheets, certificates and expense reports, as PDFs.
+- **Accountant:** reads the bills that arrive by email, checks them, and lists what to pay. A person approves. It never pays anyone.
 - **Security:** spots payment scams and look-alike addresses, and moves them out of the inbox.
 - **Events and company papers:** keeps emails, files and receipts together, and warns before a permit or policy expires.
 - **Assistant box:** ask in plain words, such as "Who still owes Kestrel Bay money?"
@@ -24,13 +29,15 @@ Everything in it is made up. The company is **Kestrel Bay Logistics, Inc.**, a f
 
 Plain HTML, CSS and JavaScript with no build step. PDF.js, pdf-lib, jsPDF, Mammoth, docx-preview and SheetJS handle documents in the browser. Claude does the writing when the page is opened in Claude, with a scripted fallback offline.
 
-## Two ways to open it
+## Three ways to open it
 
 **1. As your private Claude page (best for a demo).** Open the page called "Work Terminal – demo" in Claude. Here Claude does the writing for real: type any letter, email, notes or question and it writes from your words. The top line says **Claude writes live**. The first time, Claude asks you to allow it once: tap Allow. You must be signed in to Claude and online.
 
 **2. As a file, with no internet.** Double-click `index.html` (use Chrome). Everything still works, but the writing comes from a fixed script, so it only looks good on the sample cases. The top line says **scripted answers**. This is your backup if the internet fails.
 
-Press **Enter** on the start screen.
+**3. As a web link.** [Open the demo](https://paking823-cpu.github.io/work-terminal-demo/) in any browser. It works like the file: scripted answers and no account. Anyone with the link can open it.
+
+It opens on the simple home. For every section in one screen, press **All tools**, then **Full view**. **Simple view**, top right, brings you back.
 
 **Start over:** open it in a new browser tab, or use Settings → Demo → *Reset the demo*. Reloading the same tab keeps what you did.
 
@@ -50,11 +57,42 @@ Say this plainly if someone asks:
 
 At the top of the Inbox, open **Summarise any email – paste it here**. Paste any email, or tap *Try a sample email*, then *Summarise*. You get who wants what, by when, and what is still open. *Draft a reply* writes an answer you can copy. Nothing is sent. With no internet you get a simpler summary that only picks out the questions, dates and amounts.
 
-## A 2–3 minute walkthrough
+## The simple demo (3 minutes)
 
-Turn the sound on if the room suits it.
+Before you start: All tools → Settings → *Reset the demo*.
 
-1. **Start (10 s).** Press Enter. "This is one screen for a small office's whole day."
+1. Point to the home. "This is the whole app: ask anything, and see today in four lines."
+2. At **Using it as**, choose **Evelyn, President**. Now it shows profit, cash, what needs approval and any warning.
+3. Press **Brief me**. The whole company on one page.
+4. Ask `show me the financial statements for 2025`. Move over the graphs, then open *Balance sheet*.
+5. Ask `Can we afford a truck for $60,000?`
+6. Ask `What bills do we need to pay?` and press **Approve the 2 with no problems**. Nothing is paid.
+7. Choose **Grace** or **Alex** to show that each person gets their own page.
+
+**More to ask:** How are we doing this year? · Compare 2024 and 2025 · Second quarter 2025 profit · How much did we spend on fuel? · Who are our biggest customers? · Who still owes us money? · Which invoices are overdue? · What meetings do I have? · What needs my reply today? · What can you do?
+
+The finance figures are made up. Finance answers, bills and the briefing are worked out by the app itself, so they are the same every time, with or without Claude. "Using it as" is a view for the demo. It is not a login and does not hide anything from anyone.
+
+## The Accountant demo (3 minutes)
+
+Before you start: Settings → Demo → *Reset the demo*, then open **Accountant** from *All tools*.
+
+1. "These are bills that came in by email. The app already read them." Open one. The document is on the left, the numbers it read are on the right.
+2. Press **Receive the next email**. A new bill arrives and is read. Press it again for the next ones, six in all.
+3. Point to the red ones: a bill whose sums are wrong, a bill sent twice, and a scam that changed the bank account. They are stopped and not counted.
+4. On the bill with the wrong sum, ask the supplier for a corrected one. It arrives a few seconds later.
+5. Press **Approve … with no problems**, then **Save as spreadsheet**.
+6. Say: "It prepares the work and you approve it. It never pays anyone."
+
+**Add a PDF or photo** reads your own file. PDFs with real text work offline. Photos and scans need Claude. The emails arrive by button because the mailbox is pretend.
+
+## A 2–3 minute walkthrough of the full view
+
+Press *All tools*, then *Full view* first.
+
+Sound is off at the start. Press *Sound off* at the top to turn it on.
+
+1. **Start (10 s).** "This is one screen for a small office's whole day."
 2. **Inbox (25 s).** Point to *Needs reply* and the one-line summaries. "It reads the mail, says what each person wants, and the deadline."
 3. **Reply (35 s).** Open *Mail*, open *Keynote slides and travel*, press *Reply*, then *Draft it for me*. Point to the box that checks the address. Press *Send* twice. The number in Priority drops.
 4. **A letter (40 s).** In the box at the bottom, type `Write a thank-you letter to Dana Whitlock`. Press *Inspect* on the letter. Then press *Make it shorter*.
@@ -64,7 +102,7 @@ Turn the sound on if the room suits it.
 
 **Show that it is real (needs "Claude writes live"):** ask the viewer for any topic. Create → Letter, type their request, Generate. Or paste their own notes into Create → Minutes. Or open *Summarise any email* in the Inbox and paste any email. Do not paste real private emails in front of an audience.
 
-**Good extras:** Create → Expenses → *Try 3 sample receipts* → Generate. Create → Minutes → *Use sample notes* → Generate. *Easy mode*, top right, for people who want only a chat.
+**Good extras:** Create → Expenses → *Try 3 sample receipts* → Generate. Create → Minutes → *Use sample notes* → Generate. *Simple view*, top right, for people who want only a chat.
 
 **More to ask the assistant:** What needs my reply today? · Find the venue contract · Prep me for the planning meeting · Show me the summit program · Add a task: order name badges · Make an SOA for Tideline Freight Systems, Silver sponsorship, 4,000 · Weekly report · Show the held emails
 
@@ -78,7 +116,10 @@ Turn the sound on if the room suits it.
 | Documents and pictures (written as text, drawn when opened) | `demo-data/files.js` |
 | Events, tasks, payments, company papers, templates | `demo-data/records.js` |
 | What the assistant knows and suggests | `demo-data/assistant.js` |
-| Colours | the `:root` lines at the top of `app/styles.css` |
+| Bills and suppliers in the Accountant section | `demo-data/invoices.js` |
+| Income, costs and customers behind the financial statements | `demo-data/finance.js` |
+| Meetings that are coming up | `DATA.calendar` in `demo-data/records.js` |
+| Colours | the e-paper section at the end of `app/styles.css` |
 
 Start with `company.js`. Save, then open a new tab. Every screen, email and PDF follows it.
 
@@ -95,6 +136,9 @@ Tips:
 - `index.html` – the page
 - `demo-data/` – everything made up (edit this)
 - `app/app.js`, `app/styles.css` – the product
+- `app/simple.js` – the simple home, the briefing and the answers the app gives by itself
+- `app/finance.js` – financial statements and graphs
+- `app/accountant.js` – the Accountant section
 - `app/demo-*.js`, `app/start.js` – the stand-in mailbox, files and assistant
 - `app/demo-live-ai.js` – lets Claude do the writing when the page is opened in Claude, and falls back to the script when it is not
 - `app/vendor/` – nine free code libraries and two fonts, kept here so the demo works offline. Their licences are listed in `app/vendor/LICENSES.md`

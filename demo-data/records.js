@@ -12,6 +12,13 @@
     {k: 'other', name: 'Others', col: 'var(--grey)'}
   ];
 
+  // What is coming up: [day, time, what, where, note]
+  DATA.calendar = [
+    [W(1), '10:00 AM', C.MEETING, C.VENUE1, 'Bring the sponsor list and the permit status.'],
+    [W(5), '2:00 PM', 'Meeting with Dana Whitlock, Port Authority', 'At their office', 'Not confirmed yet. They are waiting for our answer.', 'Draft a reply to Dana Whitlock about Meeting request: harbor traffic plan for event day'],
+    [W(17), '8:30 AM', C.EVENT, 'Meridian Harbor Hotel', 'Doors open at 8:30. The keynote starts at 9:30.']
+  ];
+
   // Templates: g group, t title, d description, files: label, conversation, file name
   DATA.templates = [
     ['Letters', 'Invitation letter', 'Invite a guest, speaker or public office to an event.', 'Invitation to the ', [['Invitation to the Port Authority', 'invite-port', 'Invitation_Letter_Port_Authority.pdf'], ['Invitation to a sponsor', 'wait-copper', 'Invitation_Letter_Copperline.pdf']]],
